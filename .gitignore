@@ -1,0 +1,19 @@
+# Maven
+target/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+
+# Ortam değişkenleri ve gizli anahtarlar
+.env
+.env.*
+
+# Loglar ve işletim sistemi dosyaları
+*.log
+.DS_Store
+Thumbs.db

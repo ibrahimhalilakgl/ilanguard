@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>İlanGuard</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<main class="container">
+    <h1 id="app-title">İlanGuard</h1>
+    <p class="lead">Otomatik ilan doğrulama ve fiyat anomali analiz sistemi</p>
+
+    <section class="rules">
+        <article class="rule">
+            <h2>Yetki belgesi kontrolü</h2>
+            <p>Yetki belgesi kodu geçersiz olan ilanlar doğrudan reddedilir.</p>
+        </article>
+        <article class="rule">
+            <h2>Fiyat anomali tespiti</h2>
+            <p>Piyasa ortalamasından %35'ten fazla sapan ilanlar şüpheli olarak işaretlenir.</p>
+        </article>
+        <article class="rule">
+            <h2>Veri tutarlılığı</h2>
+            <p>Model yılı ve kilometre gibi alanlardaki mantıksız girişler yakalanır.</p>
+        </article>
+    </section>
+</main>
+</body>
+</html>
