@@ -1,0 +1,110 @@
+name: CI/CD Pipeline
+
+# Her push pipeline'ı tetikler. Aşamalar "needs" ile zincirlenmiştir:
+# biri başarısız olursa sonrakiler çalışmaz ve uygulama deploy edilmez.
+on:
+  push:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-cd-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: 1 · Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Derle ve paketle
+        run: mvn -B -ntp -DskipTests package
+      - uses: actions/upload-artifact@v7
+        with:
+          name: app-jar
+          path: target/*.jar
+          if-no-files-found: error
+
+  unit-test:
+    name: 2 · Unit Test
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Birim testlerini çalıştır
+        run: mvn -B -ntp test
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: unit-test-raporlari
+          path: target/surefire-reports/
+          if-no-files-found: ignore
+
+  integration-test:
+    name: 3 · Integration Test
+    needs: unit-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Entegrasyon testlerini çalıştır
+        run: mvn -B -ntp verify -DskipUnitTests=true
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: integration-test-raporlari
+          path: target/failsafe-reports/
+          if-no-files-found: ignore
+
+  e2e-test:
+    name: 4 · E2E Test
+    needs: integration-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Selenium E2E testlerini çalıştır
+        run: mvn -B -ntp verify -DskipUnitTests=true -Pe2e
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: e2e-test-raporlari
+          path: target/failsafe-reports/
+          if-no-files-found: ignore
+
+  ai-agent-test:
+    name: 5 · AI Agent Test
+    needs: e2e-test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Henüz uygulanmadı
+        run: echo "::notice title=AI Agent Test::Bu aşama henüz uygulanmadı; şimdilik yer tutucu olarak geçiyor."
+
+  deploy:
+    name: 6 · Deploy
+    needs: ai-agent-test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Henüz uygulanmadı
+        run: echo "::notice title=Deploy::Bu aşama henüz uygulanmadı; şimdilik yer tutucu olarak geçiyor."
