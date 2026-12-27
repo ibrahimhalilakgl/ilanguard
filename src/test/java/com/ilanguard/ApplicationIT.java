@@ -9,17 +9,13 @@ import java.net.http.HttpResponse;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.test.context.SpringBootTest;
+
+import com.ilanguard.support.IntegrationTestBase;
 
 /**
- * Uygulamayı gerçek bir web sunucusuyla ayağa kaldırır ve HTTP üzerinden doğrular.
+ * Uygulamayı gerçek bir web sunucusu ve veritabanıyla ayağa kaldırır, HTTP üzerinden doğrular.
  */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-class ApplicationIT {
-
-    @Value("${local.server.port}")
-    private int port;
+class ApplicationIT extends IntegrationTestBase {
 
     private final HttpClient http = HttpClient.newHttpClient();
 
@@ -33,7 +29,7 @@ class ApplicationIT {
     }
 
     @Test
-    @DisplayName("Sağlık ucu UP döner")
+    @DisplayName("Sağlık ucu veritabanı bağlıyken UP döner")
     void healthEndpointReportsUp() throws Exception {
         HttpResponse<String> response = get("/actuator/health");
 
@@ -42,7 +38,7 @@ class ApplicationIT {
     }
 
     private HttpResponse<String> get(String path) throws Exception {
-        HttpRequest request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path)).GET().build();
+        HttpRequest request = HttpRequest.newBuilder(URI.create(url(path))).GET().build();
         return http.send(request, HttpResponse.BodyHandlers.ofString());
     }
 }

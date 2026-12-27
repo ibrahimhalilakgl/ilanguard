@@ -10,18 +10,14 @@ import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.chrome.ChromeDriver;
 import org.openqa.selenium.chrome.ChromeOptions;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.test.context.SpringBootTest;
+
+import com.ilanguard.support.IntegrationTestBase;
 
 /**
  * Uygulamayı gerçek bir tarayıcıda açar.
  * Tarayıcıyı görerek çalıştırmak için: -Dselenium.headless=false
  */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-class HomePageE2E {
-
-    @Value("${local.server.port}")
-    private int port;
+class HomePageE2E extends IntegrationTestBase {
 
     private WebDriver driver;
 
@@ -45,7 +41,7 @@ class HomePageE2E {
     @Test
     @DisplayName("Ana sayfa tarayıcıda açılır ve üç kural kartını gösterir")
     void homePageShowsTitleAndRules() {
-        driver.get("http://localhost:" + port + "/");
+        driver.get(url("/"));
 
         assertThat(driver.getTitle()).isEqualTo("İlanGuard");
         assertThat(driver.findElement(By.id("app-title")).getText()).isEqualTo("İlanGuard");
