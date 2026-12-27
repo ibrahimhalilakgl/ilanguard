@@ -14,6 +14,8 @@
 | Fiyat anomali tespiti | Fiyat, referans piyasa ortalamasından %35'ten fazla saparsa ilan şüpheli olarak işaretlenir ve admin onayına düşer. |
 | Veri tutarlılığı | Model yılı, kilometre gibi alanlardaki mantıksız girişler yakalanır. |
 
+Kuralların sınır değerleriyle birlikte tam tanımı: [`docs/gereksinimler.md`](docs/gereksinimler.md)
+
 Yetki belgesi kayıtları ve referans fiyatlar uygulama içindeki örnek verilerdir; resmî bir sisteme bağlantı yoktur.
 
 ## CI/CD pipeline
@@ -33,11 +35,13 @@ flowchart LR
 | # | Aşama | Araç | Durum |
 |---|---|---|---|
 | 1 | Build | Maven | ✅ Çalışıyor |
-| 2 | Unit Test | JUnit | ✅ Çalışıyor |
+| 2 | Unit Test | JUnit + Mockito, JaCoCo | ✅ Çalışıyor |
 | 3 | Integration Test | Spring Boot Test | ✅ Çalışıyor (veritabanı testleri eklenecek) |
 | 4 | E2E Test | Selenium + headless Chrome | ✅ Çalışıyor (kullanıcı senaryoları eklenecek) |
 | 5 | AI Agent Test | LLM tabanlı test ajanı | 🚧 Yer tutucu |
 | 6 | Deploy | Docker | 🚧 Yer tutucu |
+
+Her test aşamasının sonuçları koşunun özet sayfasında tablo olarak, ayrıntılı raporlar da artifact olarak yayımlanır. Unit Test aşamasında ayrıca bir kalite kapısı vardır: iş kuralları paketinin satır kapsamı %90'ın altına düşerse aşama başarısız olur.
 
 Pipeline tanımı: [`.github/workflows/ci-cd.yml`](.github/workflows/ci-cd.yml)
 
@@ -55,7 +59,7 @@ mvn verify -DskipUnitTests=true -Pe2e    # Selenium E2E testleri
 ## Yol haritası
 
 - [x] **1. Proje iskeleti** — Spring Boot, ana sayfa, fiyat anomali kuralı, altı aşamalı pipeline iskeleti
-- [ ] **2. İş kuralları ve birim testleri** — yetki belgesi doğrulama, veri tutarlılığı, kapsam raporu, pipeline özetinde test sonuçları
+- [x] **2. İş kuralları ve birim testleri** — yetki belgesi doğrulama, veri tutarlılığı, kapsam raporu, pipeline özetinde test sonuçları
 - [ ] **3. Alan modeli ve veritabanı** — ilan varlığı ve durumları, referans fiyatlar, PostgreSQL, değerlendirme servisi
 - [ ] **4. Arayüz ve REST API** — ilan listesi, ilan ekleme formu, admin onay ekranı
 - [ ] **5. Entegrasyon testleri** — Testcontainers ile gerçek PostgreSQL, API uçları
@@ -67,4 +71,4 @@ mvn verify -DskipUnitTests=true -Pe2e    # Selenium E2E testleri
 
 ## Teknolojiler
 
-Java 21 · Spring Boot 4 · Thymeleaf · Maven · JUnit · Selenium · GitHub Actions
+Java 21 · Spring Boot 4 · Thymeleaf · Maven · JUnit · Mockito · JaCoCo · Selenium · GitHub Actions
