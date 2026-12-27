@@ -36,7 +36,7 @@ flowchart LR
 |---|---|---|---|
 | 1 | Build | Maven | ✅ Çalışıyor |
 | 2 | Unit Test | JUnit + Mockito, JaCoCo | ✅ Çalışıyor |
-| 3 | Integration Test | Spring Boot Test | ✅ Çalışıyor (veritabanı testleri eklenecek) |
+| 3 | Integration Test | Spring Boot Test + Testcontainers (PostgreSQL) | ✅ Çalışıyor (API testleri eklenecek) |
 | 4 | E2E Test | Selenium + headless Chrome | ✅ Çalışıyor (kullanıcı senaryoları eklenecek) |
 | 5 | AI Agent Test | LLM tabanlı test ajanı | 🚧 Yer tutucu |
 | 6 | Deploy | Docker | 🚧 Yer tutucu |
@@ -45,22 +45,35 @@ Her test aşamasının sonuçları koşunun özet sayfasında tablo olarak, ayr�
 
 Pipeline tanımı: [`.github/workflows/ci-cd.yml`](.github/workflows/ci-cd.yml)
 
+## Mimari
+
+| Paket | İçerik |
+|---|---|
+| `com.ilanguard.rules` | İş kuralları. Düz Java sınıflarıdır; Spring'e ve veritabanına bağımlı değildir, bu yüzden birim testleri hiçbir altyapı gerektirmez. |
+| `com.ilanguard.listing` | İlan varlığı, deposu ve servisi: ilan gönderme ve admin kararı. |
+| `com.ilanguard.reference` | Yetki belgesi kayıtları ve referans fiyatlar; kuralların ihtiyaç duyduğu veriyi veritabanından sağlar. |
+| `com.ilanguard.web` | Web arayüzü. |
+
+Veritabanı PostgreSQL'dir. Şema ve örnek veriler Flyway ile kurulur (`src/main/resources/db/migration`).
+
 ## Yerelde çalıştırma
 
-Gereksinimler: Java 21, Maven 3.9+, E2E testleri için Google Chrome.
+Gereksinimler: Java 21, Maven 3.9+, Docker (veritabanı için), E2E testleri için Google Chrome.
 
 ```bash
-mvn spring-boot:run                      # uygulama: http://localhost:8080
+mvn spring-boot:test-run                 # uygulama: http://localhost:8080 (Docker'da geçici bir PostgreSQL ile)
 mvn test                                 # birim testleri
-mvn verify -DskipUnitTests=true          # entegrasyon testleri
-mvn verify -DskipUnitTests=true -Pe2e    # Selenium E2E testleri
+mvn verify -DskipUnitTests=true          # entegrasyon testleri (Docker gerekir)
+mvn verify -DskipUnitTests=true -Pe2e    # Selenium E2E testleri (Docker ve Chrome gerekir)
 ```
+
+Kalıcı bir veritabanıyla çalıştırmak için bağlantı bilgileri ortam değişkenleriyle verilir: `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`.
 
 ## Yol haritası
 
 - [x] **1. Proje iskeleti** — Spring Boot, ana sayfa, fiyat anomali kuralı, altı aşamalı pipeline iskeleti
 - [x] **2. İş kuralları ve birim testleri** — yetki belgesi doğrulama, veri tutarlılığı, kapsam raporu, pipeline özetinde test sonuçları
-- [ ] **3. Alan modeli ve veritabanı** — ilan varlığı ve durumları, referans fiyatlar, PostgreSQL, değerlendirme servisi
+- [x] **3. Alan modeli ve veritabanı** — ilan varlığı ve durumları, referans fiyatlar, PostgreSQL, değerlendirme servisi
 - [ ] **4. Arayüz ve REST API** — ilan listesi, ilan ekleme formu, admin onay ekranı
 - [ ] **5. Entegrasyon testleri** — Testcontainers ile gerçek PostgreSQL, API uçları
 - [ ] **6. Selenium E2E senaryoları** — ilan oluşturma, anomali uyarısı, admin onayı
@@ -71,4 +84,4 @@ mvn verify -DskipUnitTests=true -Pe2e    # Selenium E2E testleri
 
 ## Teknolojiler
 
-Java 21 · Spring Boot 4 · Thymeleaf · Maven · JUnit · Mockito · JaCoCo · Selenium · GitHub Actions
+Java 21 · Spring Boot 4 · Thymeleaf · PostgreSQL · Flyway · Maven · JUnit · Mockito · JaCoCo · Testcontainers · Selenium · GitHub Actions
