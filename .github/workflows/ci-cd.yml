@@ -36,6 +36,9 @@ jobs:
     name: 2 · Unit Test
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      checks: write
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
@@ -45,17 +48,37 @@ jobs:
           cache: maven
       - name: Birim testlerini çalıştır
         run: mvn -B -ntp test
+      - name: Test raporu
+        uses: mikepenz/action-junit-report@v6
+        if: always()
+        with:
+          report_paths: target/surefire-reports/TEST-*.xml
+          check_name: Unit Test Raporu
+          detailed_summary: true
+          include_passed: true
+          require_tests: true
+      - name: Kapsam özeti
+        if: always()
+        run: |
+          if [ -f target/site/jacoco/jacoco.csv ]; then
+            awk -F, 'NR>1 {missed+=$8; covered+=$9} END {printf "### Kod kapsamı\n\nSatır kapsamı: **%.1f%%** (%d / %d satır). İş kuralları paketi için alt sınır %%90.\n", 100*covered/(missed+covered), covered, missed+covered}' target/site/jacoco/jacoco.csv >> "$GITHUB_STEP_SUMMARY"
+          fi
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: unit-test-raporlari
-          path: target/surefire-reports/
+          path: |
+            target/surefire-reports/
+            target/site/jacoco/
           if-no-files-found: ignore
 
   integration-test:
     name: 3 · Integration Test
     needs: unit-test
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      checks: write
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
@@ -65,6 +88,15 @@ jobs:
           cache: maven
       - name: Entegrasyon testlerini çalıştır
         run: mvn -B -ntp verify -DskipUnitTests=true
+      - name: Test raporu
+        uses: mikepenz/action-junit-report@v6
+        if: always()
+        with:
+          report_paths: target/failsafe-reports/TEST-*.xml
+          check_name: Integration Test Raporu
+          detailed_summary: true
+          include_passed: true
+          require_tests: true
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -76,6 +108,9 @@ jobs:
     name: 4 · E2E Test
     needs: integration-test
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      checks: write
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
@@ -85,6 +120,15 @@ jobs:
           cache: maven
       - name: Selenium E2E testlerini çalıştır
         run: mvn -B -ntp verify -DskipUnitTests=true -Pe2e
+      - name: Test raporu
+        uses: mikepenz/action-junit-report@v6
+        if: always()
+        with:
+          report_paths: target/failsafe-reports/TEST-*.xml
+          check_name: E2E Test Raporu
+          detailed_summary: true
+          include_passed: true
+          require_tests: true
       - uses: actions/upload-artifact@v7
         if: always()
         with:
