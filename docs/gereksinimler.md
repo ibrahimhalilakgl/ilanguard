@@ -73,6 +73,79 @@ Bir ilanda üç kuralın tümü çalıştırılır ve bulguların hepsi kaydedil
 | A2 | `APPROVED` ve `REJECTED` durumundaki ilanların durumu değiştirilemez. |
 | A3 | Admin kararı ilanın bulgularını silmez; karar zamanı kaydedilir. |
 
-## 6. Örnek veriler
+## 6. Girdi doğrulama
+
+Aşağıdaki koşullar **biçimseldir**: sağlanmazsa ilan hiç kaydedilmez ve gönderen hata alır.
+
+| Kimlik | Kural |
+|---|---|
+| G1 | Başlık, marka, model, yetki belgesi kodu, model yılı, kilometre ve fiyat zorunludur; metin alanları yalnızca boşluktan oluşamaz. |
+| G2 | Başlık en çok 120, marka ve model en çok 60, yetki belgesi kodu en çok 40 karakter olabilir. |
+| G3 | Model yılı ve kilometre tam sayı olmalıdır. |
+| G4 | Fiyat sayı olmalıdır; tam kısmı en çok 12, ondalık kısmı en çok 2 hane olabilir. |
+| G5 | Metin alanları kontrol karakteri içeremez. |
+
+Negatif fiyat, aralık dışı model yılı ya da biçimi bozuk yetki belgesi kodu biçimsel hata **değildir**: ilan kaydedilir ve K1–K2 kurallarına göre reddedilir.
+
+## 7. REST API
+
+İstek ve yanıt gövdeleri JSON'dır.
+
+| Yöntem | Yol | Açıklama | Başarılı yanıt |
+|---|---|---|---|
+| `POST` | `/api/listings` | İlan gönderir. Reddedilen ilan da kaydedildiği için sonuç gövdedeki `status` alanından okunur. | `201` + ilan, `Location` başlığı |
+| `GET` | `/api/listings` | İlanları yeniden eskiye listeler; `?status=APPROVED\|FLAGGED\|REJECTED` ile süzülür. | `200` + ilan listesi |
+| `GET` | `/api/listings/{id}` | Tek bir ilanı döner. | `200` + ilan |
+| `POST` | `/api/listings/{id}/approve` | Şüpheli ilanı onaylar (A1). | `200` + ilan |
+| `POST` | `/api/listings/{id}/reject` | Şüpheli ilanı reddeder (A1). | `200` + ilan |
+| `GET` | `/api/reference-prices` | Referans fiyatları listeler. | `200` |
+
+İlan gönderme gövdesi:
+
+```json
+{
+  "title": "2022 Renault Clio",
+  "licenseCode": "3400123",
+  "brand": "Renault",
+  "model": "Clio",
+  "modelYear": 2022,
+  "mileageKm": 60000,
+  "price": 1060000
+}
+```
+
+İlan yanıtında bunlara ek olarak `id`, `status`, `findings` (her biri `code`, `severity`, `message`), `createdAt` ve `reviewedAt` bulunur.
+
+Hata yanıtları `{"error": "...", "message": "...", "fields": {...}}` biçimindedir:
+
+| Durum kodu | `error` | Ne zaman |
+|---|---|---|
+| `400` | `VALIDATION_FAILED` | G1–G5 ihlali. `fields` içinde alan adına göre mesajlar bulunur. |
+| `400` | `MALFORMED_REQUEST` | Gövde geçerli JSON değil ya da bir alanın türü yanlış. |
+| `400` | `INVALID_PARAMETER` | Yol ya da sorgu parametresi geçersiz (ör. sayı olmayan kimlik, bilinmeyen `status`). |
+| `404` | `LISTING_NOT_FOUND` | İstenen ilan yok. |
+| `409` | `LISTING_NOT_REVIEWABLE` | Onay beklemeyen ilan için karar verilmeye çalışıldı (A2). |
+
+| Kimlik | Kural |
+|---|---|
+| R1 | Hiçbir girdi `5xx` yanıtına yol açmamalıdır; beklenmeyen bir `5xx` yazılım hatasıdır. |
+
+## 8. Web arayüzü
+
+| Yol | Ekran |
+|---|---|
+| `/listings` | Yayındaki (onaylanmış) ilanlar |
+| `/listings/new` | İlan formu. Biçimsel hata varsa form, alan bazında hata mesajlarıyla yeniden gösterilir. |
+| `/listings/{id}` | İlan ayrıntısı: durum ve bulgular. Form gönderildikten sonra bu sayfaya yönlendirilir. |
+| `/admin` | Onay bekleyen ilanlar (onayla / reddet) ve tüm ilanların listesi |
+
+| Kimlik | Kural |
+|---|---|
+| W1 | Kullanıcının girdiği metinler sayfalarda düz metin olarak gösterilir; HTML ya da betik olarak yorumlanmaz. |
+| W2 | Olmayan bir ilanın sayfası `404` döner. |
+
+Admin ekranı için kimlik doğrulama bu projenin kapsamı dışındadır.
+
+## 9. Örnek veriler
 
 Yetki belgesi kayıtları ve referans fiyatlar uygulamayla birlikte gelen örnek verilerdir; resmî bir sisteme bağlantı yoktur.
