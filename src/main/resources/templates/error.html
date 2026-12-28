@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Hata – İlanGuard')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="container narrow">
+    <h1 id="error-title">İstek işlenemedi</h1>
+    <p class="lead">Hata kodu: <span id="error-status" th:text="${status}">400</span></p>
+    <p class="actions"><a class="button" th:href="@{/}">Ana sayfa</a></p>
+</main>
+</body>
+</html>

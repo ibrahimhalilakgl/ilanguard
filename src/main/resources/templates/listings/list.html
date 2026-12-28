@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('İlanlar – İlanGuard')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="container">
+    <div class="page-head">
+        <h1>Yayındaki ilanlar</h1>
+        <a class="button" th:href="@{/listings/new}">İlan ver</a>
+    </div>
+
+    <p id="no-listings" class="empty" th:if="${listings.isEmpty()}">Henüz yayında ilan yok.</p>
+
+    <table id="listings" th:unless="${listings.isEmpty()}">
+        <thead>
+        <tr>
+            <th>İlan</th>
+            <th>Araç</th>
+            <th class="num">Model yılı</th>
+            <th class="num">Kilometre</th>
+            <th class="num">Fiyat</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="listing : ${listings}" th:attr="data-listing-id=${listing.id}">
+            <td><a th:href="@{/listings/{id}(id=${listing.id})}" th:text="${listing.title}">Başlık</a></td>
+            <td th:text="${listing.brand + ' ' + listing.model}">Renault Clio</td>
+            <td class="num" th:text="${listing.modelYear}">2022</td>
+            <td class="num" th:text="${@fmt.km(listing.mileageKm)}">60.000 km</td>
+            <td class="num" th:text="${@fmt.price(listing.price)}">1.060.000 TL</td>
+        </tr>
+        </tbody>
+    </table>
+</main>
+</body>
+</html>

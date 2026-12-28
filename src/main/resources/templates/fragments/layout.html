@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title}">İlanGuard</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+
+<body>
+
+<header th:fragment="header" class="site-header">
+    <div class="container header-inner">
+        <a class="brand" th:href="@{/}">İlanGuard</a>
+        <nav>
+            <a id="nav-listings" th:href="@{/listings}">İlanlar</a>
+            <a id="nav-new-listing" th:href="@{/listings/new}">İlan Ver</a>
+            <a id="nav-admin" th:href="@{/admin}">Admin</a>
+        </nav>
+    </div>
+</header>
+
+<th:block th:fragment="flash">
+    <div id="flash-message" class="alert alert-success" th:if="${message}" th:text="${message}"></div>
+    <div id="flash-error" class="alert alert-error" th:if="${error}" th:text="${error}"></div>
+</th:block>
+
+<span th:fragment="status(listing)" class="badge"
+      th:classappend="${'badge-' + listing.status.name()}"
+      th:attr="data-status=${listing.status.name()}"
+      th:text="${listing.status.label()}">Onaylandı</span>
+
+<ul th:fragment="findings(listing)" class="findings">
+    <li th:each="finding : ${listing.findings}"
+        th:classappend="${'finding-' + finding.severity().name()}"
+        th:attr="data-finding=${finding.name()}">
+        <strong th:text="${finding.severity().label()}">Uyarı</strong>
+        <span th:text="${finding.message()}">Bulgu açıklaması</span>
+    </li>
+</ul>
+
+</body>
+</html>

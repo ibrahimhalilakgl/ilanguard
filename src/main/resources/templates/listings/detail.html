@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${listing.title + ' – İlanGuard'})}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="container narrow">
+    <th:block th:replace="~{fragments/layout :: flash}"></th:block>
+
+    <div class="page-head">
+        <h1 id="listing-title" th:text="${listing.title}">İlan başlığı</h1>
+        <span id="listing-status"><span th:replace="~{fragments/layout :: status(${listing})}"></span></span>
+    </div>
+
+    <section id="evaluation" class="card" th:classappend="${'card-' + listing.status.name()}">
+        <h2>Değerlendirme sonucu</h2>
+        <p id="no-findings" th:if="${listing.findings.isEmpty()}">Hiçbir bulgu yok; ilan tüm kurallardan geçti.</p>
+        <div id="findings" th:unless="${listing.findings.isEmpty()}">
+            <ul th:replace="~{fragments/layout :: findings(${listing})}"></ul>
+        </div>
+        <p id="admin-decision" class="muted" th:if="${listing.reviewedByAdmin}">
+            Admin kararı: <span th:text="${@fmt.dateTime(listing.reviewedAt)}">28.12.2026 20:30</span>
+        </p>
+    </section>
+
+    <dl class="details">
+        <dt>Araç</dt>
+        <dd th:text="${listing.brand + ' ' + listing.model}">Renault Clio</dd>
+        <dt>Model yılı</dt>
+        <dd th:text="${listing.modelYear}">2022</dd>
+        <dt>Kilometre</dt>
+        <dd th:text="${@fmt.km(listing.mileageKm)}">60.000 km</dd>
+        <dt>Fiyat</dt>
+        <dd th:text="${@fmt.price(listing.price)}">1.060.000 TL</dd>
+        <dt>Yetki belgesi kodu</dt>
+        <dd th:text="${listing.licenseCode}">3400123</dd>
+        <dt>Gönderilme zamanı</dt>
+        <dd th:text="${@fmt.dateTime(listing.createdAt)}">28.12.2026 20:15</dd>
+    </dl>
+
+    <p class="actions">
+        <a class="button button-secondary" th:href="@{/listings}">Yayındaki ilanlar</a>
+        <a class="button button-secondary" th:href="@{/listings/new}">Yeni ilan ver</a>
+    </p>
+</main>
+</body>
+</html>

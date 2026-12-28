@@ -1,12 +1,9 @@
 <!DOCTYPE html>
 <html lang="tr" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>İlanGuard</title>
-    <link rel="stylesheet" th:href="@{/css/app.css}">
-</head>
+<head th:replace="~{fragments/layout :: head('İlanGuard')}"></head>
 <body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
 <main class="container">
     <h1 id="app-title">İlanGuard</h1>
     <p class="lead">Otomatik ilan doğrulama ve fiyat anomali analiz sistemi</p>
@@ -25,6 +22,11 @@
             <p>Model yılı ve kilometre gibi alanlardaki mantıksız girişler yakalanır.</p>
         </article>
     </section>
+
+    <p class="actions">
+        <a class="button" th:href="@{/listings/new}">İlan ver</a>
+        <a class="button button-secondary" th:href="@{/listings}">Yayındaki ilanlar</a>
+    </p>
 </main>
 </body>
 </html>

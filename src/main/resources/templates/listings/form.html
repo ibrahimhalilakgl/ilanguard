@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('İlan Ver – İlanGuard')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="container narrow">
+    <h1>İlan ver</h1>
+    <p class="lead">İlanınız gönderildiği anda kurallara göre değerlendirilir.</p>
+
+    <!-- novalidate: doğrulamayı tarayıcı değil sunucu yapar, hata mesajları sunucudan gelir. -->
+    <form id="listing-form" th:action="@{/listings}" th:object="${listingRequest}" method="post" novalidate>
+
+        <div id="form-errors" class="alert alert-error" th:if="${#fields.hasAnyErrors()}">
+            Form gönderilemedi; işaretli alanları düzeltin.
+        </div>
+
+        <div class="field">
+            <label for="title">Başlık</label>
+            <input type="text" th:field="*{title}" th:errorclass="invalid" maxlength="120">
+            <p class="field-error" th:if="${#fields.hasErrors('title')}" th:errors="*{title}"></p>
+        </div>
+
+        <div class="field-row">
+            <div class="field">
+                <label for="brand">Marka</label>
+                <input type="text" th:field="*{brand}" th:errorclass="invalid" list="brand-options" maxlength="60">
+                <datalist id="brand-options">
+                    <option th:each="option : ${brands}" th:value="${option}"></option>
+                </datalist>
+                <p class="field-error" th:if="${#fields.hasErrors('brand')}" th:errors="*{brand}"></p>
+            </div>
+            <div class="field">
+                <label for="model">Model</label>
+                <input type="text" th:field="*{model}" th:errorclass="invalid" list="model-options" maxlength="60">
+                <datalist id="model-options">
+                    <option th:each="option : ${models}" th:value="${option}"></option>
+                </datalist>
+                <p class="field-error" th:if="${#fields.hasErrors('model')}" th:errors="*{model}"></p>
+            </div>
+        </div>
+
+        <div class="field-row">
+            <div class="field">
+                <label for="modelYear">Model yılı</label>
+                <input type="number" th:field="*{modelYear}" th:errorclass="invalid" step="1">
+                <p class="field-error" th:if="${#fields.hasErrors('modelYear')}" th:errors="*{modelYear}"></p>
+            </div>
+            <div class="field">
+                <label for="mileageKm">Kilometre</label>
+                <input type="number" th:field="*{mileageKm}" th:errorclass="invalid" step="1">
+                <p class="field-error" th:if="${#fields.hasErrors('mileageKm')}" th:errors="*{mileageKm}"></p>
+            </div>
+        </div>
+
+        <div class="field-row">
+            <div class="field">
+                <label for="price">Fiyat (TL)</label>
+                <input type="number" th:field="*{price}" th:errorclass="invalid" step="0.01">
+                <p class="field-error" th:if="${#fields.hasErrors('price')}" th:errors="*{price}"></p>
+            </div>
+            <div class="field">
+                <label for="licenseCode">Yetki belgesi kodu</label>
+                <input type="text" th:field="*{licenseCode}" th:errorclass="invalid" maxlength="40"
+                       placeholder="7 haneli, örn. 3400123">
+                <p class="field-error" th:if="${#fields.hasErrors('licenseCode')}" th:errors="*{licenseCode}"></p>
+            </div>
+        </div>
+
+        <button id="submit-listing" class="button" type="submit">İlanı gönder</button>
+    </form>
+</main>
+</body>
+</html>

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Admin – İlanGuard')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="container">
+    <th:block th:replace="~{fragments/layout :: flash}"></th:block>
+
+    <h1>Admin onay ekranı</h1>
+
+    <h2>Onay bekleyen ilanlar</h2>
+    <p id="no-pending" class="empty" th:if="${pending.isEmpty()}">Onay bekleyen ilan yok.</p>
+
+    <table id="pending-listings" th:unless="${pending.isEmpty()}">
+        <thead>
+        <tr>
+            <th>İlan</th>
+            <th>Araç</th>
+            <th class="num">Fiyat</th>
+            <th>Bulgular</th>
+            <th>Karar</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="listing : ${pending}" th:attr="data-listing-id=${listing.id}">
+            <td><a th:href="@{/listings/{id}(id=${listing.id})}" th:text="${listing.title}">Başlık</a></td>
+            <td th:text="${listing.brand + ' ' + listing.model + ' (' + listing.modelYear + ')'}">Renault Clio (2022)</td>
+            <td class="num" th:text="${@fmt.price(listing.price)}">500.000 TL</td>
+            <td>
+                <ul th:replace="~{fragments/layout :: findings(${listing})}"></ul>
+            </td>
+            <td class="decision">
+                <form th:action="@{/admin/listings/{id}/approve(id=${listing.id})}" method="post">
+                    <button class="button approve-btn" type="submit">Onayla</button>
+                </form>
+                <form th:action="@{/admin/listings/{id}/reject(id=${listing.id})}" method="post">
+                    <button class="button button-danger reject-btn" type="submit">Reddet</button>
+                </form>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+
+    <h2>Tüm ilanlar</h2>
+    <p id="no-listings" class="empty" th:if="${all.isEmpty()}">Henüz ilan gönderilmedi.</p>
+
+    <table id="all-listings" th:unless="${all.isEmpty()}">
+        <thead>
+        <tr>
+            <th>İlan</th>
+            <th>Araç</th>
+            <th class="num">Fiyat</th>
+            <th>Durum</th>
+            <th>Gönderilme</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="listing : ${all}" th:attr="data-listing-id=${listing.id}">
+            <td><a th:href="@{/listings/{id}(id=${listing.id})}" th:text="${listing.title}">Başlık</a></td>
+            <td th:text="${listing.brand + ' ' + listing.model + ' (' + listing.modelYear + ')'}">Renault Clio (2022)</td>
+            <td class="num" th:text="${@fmt.price(listing.price)}">1.060.000 TL</td>
+            <td><span th:replace="~{fragments/layout :: status(${listing})}"></span></td>
+            <td class="nowrap" th:text="${@fmt.dateTime(listing.createdAt)}">28.12.2026 20:15</td>
+        </tr>
+        </tbody>
+    </table>
+</main>
+</body>
+</html>

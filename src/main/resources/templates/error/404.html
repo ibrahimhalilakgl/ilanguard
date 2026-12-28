@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Bulunamadı – İlanGuard')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="container narrow">
+    <h1 id="error-title">Sayfa bulunamadı</h1>
+    <p class="lead">Aradığınız ilan ya da sayfa yok.</p>
+    <p class="actions"><a class="button" th:href="@{/listings}">Yayındaki ilanlar</a></p>
+</main>
+</body>
+</html>
