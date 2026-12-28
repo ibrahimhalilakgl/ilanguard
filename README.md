@@ -52,9 +52,30 @@ Pipeline tanımı: [`.github/workflows/ci-cd.yml`](.github/workflows/ci-cd.yml)
 | `com.ilanguard.rules` | İş kuralları. Düz Java sınıflarıdır; Spring'e ve veritabanına bağımlı değildir, bu yüzden birim testleri hiçbir altyapı gerektirmez. |
 | `com.ilanguard.listing` | İlan varlığı, deposu ve servisi: ilan gönderme ve admin kararı. |
 | `com.ilanguard.reference` | Yetki belgesi kayıtları ve referans fiyatlar; kuralların ihtiyaç duyduğu veriyi veritabanından sağlar. |
-| `com.ilanguard.web` | Web arayüzü. |
+| `com.ilanguard.api` | REST API: ilan gönderme, listeleme ve admin kararı. |
+| `com.ilanguard.web` | Web arayüzü: ilan listesi, ilan formu, ilan ayrıntısı ve admin onay ekranı. |
 
 Veritabanı PostgreSQL'dir. Şema ve örnek veriler Flyway ile kurulur (`src/main/resources/db/migration`).
+
+## Ekranlar ve API
+
+| Adres | İçerik |
+|---|---|
+| `/listings` | Yayındaki ilanlar |
+| `/listings/new` | İlan formu |
+| `/listings/{id}` | İlanın durumu ve bulguları |
+| `/admin` | Onay bekleyen ilanlar ve admin kararı |
+| `/api/listings` | REST API |
+
+API uçları, hata kodları ve girdi doğrulama kuralları [`docs/gereksinimler.md`](docs/gereksinimler.md) içinde tanımlıdır. Örnek istek:
+
+```bash
+curl -X POST http://localhost:8080/api/listings \
+  -H "Content-Type: application/json" \
+  -d '{"title":"2022 Renault Clio","licenseCode":"3400123","brand":"Renault","model":"Clio","modelYear":2022,"mileageKm":60000,"price":500000}'
+```
+
+Bu ilan piyasa ortalamasının çok altında olduğu için `FLAGGED` durumuyla ve `PRICE_SUSPICIOUSLY_LOW` bulgusuyla döner.
 
 ## Yerelde çalıştırma
 
@@ -74,7 +95,7 @@ Kalıcı bir veritabanıyla çalıştırmak için bağlantı bilgileri ortam de�
 - [x] **1. Proje iskeleti** — Spring Boot, ana sayfa, fiyat anomali kuralı, altı aşamalı pipeline iskeleti
 - [x] **2. İş kuralları ve birim testleri** — yetki belgesi doğrulama, veri tutarlılığı, kapsam raporu, pipeline özetinde test sonuçları
 - [x] **3. Alan modeli ve veritabanı** — ilan varlığı ve durumları, referans fiyatlar, PostgreSQL, değerlendirme servisi
-- [ ] **4. Arayüz ve REST API** — ilan listesi, ilan ekleme formu, admin onay ekranı
+- [x] **4. Arayüz ve REST API** — ilan listesi, ilan ekleme formu, admin onay ekranı
 - [ ] **5. Entegrasyon testleri** — Testcontainers ile gerçek PostgreSQL, API uçları
 - [ ] **6. Selenium E2E senaryoları** — ilan oluşturma, anomali uyarısı, admin onayı
 - [ ] **7. Docker ve deploy** — imaj oluşturma, bulut ortamına dağıtım, deploy sonrası doğrulama
