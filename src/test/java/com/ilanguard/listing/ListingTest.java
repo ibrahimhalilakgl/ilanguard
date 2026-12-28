@@ -46,6 +46,18 @@ class ListingTest {
     }
 
     @Test
+    @DisplayName("Fiyat kuruş hassasiyetine getirilir")
+    void priceIsKeptWithTwoDecimals() {
+        ListingData whole = new ListingData("3400123", "Renault", "Clio", 2022, 60_000, new BigDecimal("1060000"));
+        ListingData fine = new ListingData("3400123", "Renault", "Clio", 2022, 60_000, new BigDecimal("649999.995"));
+
+        assertThat(new Listing("Clio", whole, Evaluation.of(List.of()), CREATED).getPrice())
+                .isEqualTo(new BigDecimal("1060000.00"));
+        assertThat(new Listing("Clio", fine, Evaluation.of(List.of()), CREATED).getPrice())
+                .isEqualTo(new BigDecimal("650000.00"));
+    }
+
+    @Test
     @DisplayName("A1: Şüpheli ilan onaylanabilir; bulgular korunur ve karar zamanı kaydedilir")
     void flaggedListingCanBeApproved() {
         Listing listing = listingWith(Finding.PRICE_SUSPICIOUSLY_LOW);

@@ -1,6 +1,7 @@
 package com.ilanguard.listing;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.EnumSet;
@@ -32,6 +33,9 @@ import jakarta.persistence.Table;
 @Entity
 @Table(name = "listing")
 public class Listing {
+
+    /** Fiyat veritabanında kuruş hassasiyetiyle tutulur; bellekteki değer de aynı ölçekte olsun. */
+    private static final int PRICE_SCALE = 2;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -83,7 +87,7 @@ public class Listing {
         this.model = data.model().strip();
         this.modelYear = data.modelYear();
         this.mileageKm = data.mileageKm();
-        this.price = data.price();
+        this.price = data.price().setScale(PRICE_SCALE, RoundingMode.HALF_UP);
         this.licenseCode = data.licenseCode().strip();
         this.status = evaluation.status();
         this.findings.addAll(evaluation.findings());
