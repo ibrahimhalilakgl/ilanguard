@@ -129,6 +129,14 @@ jobs:
           detailed_summary: true
           include_passed: true
           require_tests: true
+      # Başarısız olan her senaryo için tarayıcının o anki ekran görüntüsü ve sayfa HTML'i
+      - name: Hata anındaki ekran görüntüleri
+        uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: e2e-ekran-goruntuleri
+          path: target/e2e-screenshots/
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v7
         if: always()
         with:
