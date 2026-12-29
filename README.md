@@ -37,7 +37,7 @@ flowchart LR
 | 1 | Build | Maven | ✅ Çalışıyor |
 | 2 | Unit Test | JUnit + Mockito, JaCoCo | ✅ Çalışıyor |
 | 3 | Integration Test | Spring Boot Test + Testcontainers (PostgreSQL) | ✅ Çalışıyor |
-| 4 | E2E Test | Selenium + headless Chrome | ✅ Çalışıyor (kullanıcı senaryoları eklenecek) |
+| 4 | E2E Test | Selenium + headless Chrome | ✅ Çalışıyor |
 | 5 | AI Agent Test | LLM tabanlı test ajanı | 🚧 Yer tutucu |
 | 6 | Deploy | Docker | 🚧 Yer tutucu |
 
@@ -51,8 +51,25 @@ Pipeline tanımı: [`.github/workflows/ci-cd.yml`](.github/workflows/ci-cd.yml)
 |---|---|---|
 | Birim (`*Test`) | İş kurallarının sınır değerleri ve denetleyicilerin HTTP sözleşmesi. Servis sahte nesnedir; veritabanı ve Docker gerekmez. | `rules`, `listing`, `api` ve `web` paketlerindeki `*Test` sınıfları |
 | Entegrasyon (`*IT`) | Hiçbir parça sahte değildir: gerçek HTTP isteği → denetleyici → servis → kurallar → PostgreSQL (Testcontainers). API uçları ve hata kodları, Flyway göçleri, şema kısıtları ve web sayfaları. | `ListingApiIT`, `ListingServiceIT`, `ReferenceDataIT`, `WebPagesIT`, `ApplicationIT` |
+| Uçtan uca (`*E2E`) | Kullanıcı senaryoları gerçek bir tarayıcıda (headless Chrome), çalışan uygulama ve gerçek veritabanı üzerinde. | `ListingSubmissionE2E`, `AdminReviewE2E`, `HomePageE2E`, `ErrorPagesE2E` |
 
 Test adlarının başındaki kimlikler (ör. `K3`, `G3`, `A2`) [`docs/gereksinimler.md`](docs/gereksinimler.md) içindeki kurallarla eşleşir; böylece hangi gereksinimin hangi testle doğrulandığı pipeline raporundan izlenebilir.
+
+### E2E senaryoları
+
+| Senaryo | Tarayıcıda izlenen akış |
+|---|---|
+| İlan verme → onay | Form doldurulur, ilan hemen onaylanır ve yayındaki ilanlarda görünür. |
+| İlan verme → anomali uyarısı | Piyasanın çok altındaki ilan uyarıyla admin onayına düşer, yayınlanmaz. |
+| İlan verme → ret | Yetki belgesi geçersiz ilan reddedilir; bulguların hepsi kullanıcıya gösterilir. |
+| Admin onayı (ana akış) | Şüpheli ilan verilir → admin bulguyu görüp onaylar → ilan yayına girer. |
+| Admin reddi | Admin şüpheli ilanı reddeder; ilan yayına girmez. |
+| Eşzamanlı karar | İlan başka bir yerden karara bağlandıysa eski sayfadaki düğme durumu değiştirmez, uyarı gösterilir. |
+| Form doğrulama | Eksik form hata mesajlarıyla geri gelir, yazılanlar kaybolmaz; düzeltilince kaydedilir. |
+| Zararlı girdi | Başlığa yazılan betik çalışmaz; her sayfada düz metin olarak görünür. |
+| Gezinme ve hata sayfaları | Menüyle tüm ekranlara ulaşılır; olmayan ilanın adresi anlaşılır bir hata sayfası gösterir. |
+
+Testler tarayıcıya doğrudan değil sayfa nesneleri (Page Object, `e2e/pages`) üzerinden erişir. Bir senaryo başarısız olursa tarayıcının o anki ekran görüntüsü ve sayfanın HTML'i kaydedilir; pipeline bunları `e2e-ekran-goruntuleri` adıyla artifact olarak yükler.
 
 ## Mimari
 
@@ -97,6 +114,8 @@ mvn verify -DskipUnitTests=true          # entegrasyon testleri (Docker gerekir)
 mvn verify -DskipUnitTests=true -Pe2e    # Selenium E2E testleri (Docker ve Chrome gerekir)
 ```
 
+E2E testlerini tarayıcıyı görerek izlemek için komuta `-Dselenium.headless=false` eklenir.
+
 Kalıcı bir veritabanıyla çalıştırmak için bağlantı bilgileri ortam değişkenleriyle verilir: `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`.
 
 ## Yol haritası
@@ -106,7 +125,7 @@ Kalıcı bir veritabanıyla çalıştırmak için bağlantı bilgileri ortam de�
 - [x] **3. Alan modeli ve veritabanı** — ilan varlığı ve durumları, referans fiyatlar, PostgreSQL, değerlendirme servisi
 - [x] **4. Arayüz ve REST API** — ilan listesi, ilan ekleme formu, admin onay ekranı
 - [x] **5. Entegrasyon testleri** — Testcontainers ile gerçek PostgreSQL, API uçları
-- [ ] **6. Selenium E2E senaryoları** — ilan oluşturma, anomali uyarısı, admin onayı
+- [x] **6. Selenium E2E senaryoları** — ilan oluşturma, anomali uyarısı, admin onayı
 - [ ] **7. Docker ve deploy** — imaj oluşturma, bulut ortamına dağıtım, deploy sonrası doğrulama
 - [ ] **8. AI test ajanı I** — gereksinim analizi, test senaryosu üretimi, eksik test analizi
 - [ ] **9. AI test ajanı II** — senaryoları çalıştırma, hata tespiti, log analizi, rapor
