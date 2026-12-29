@@ -36,7 +36,7 @@ flowchart LR
 |---|---|---|---|
 | 1 | Build | Maven | ✅ Çalışıyor |
 | 2 | Unit Test | JUnit + Mockito, JaCoCo | ✅ Çalışıyor |
-| 3 | Integration Test | Spring Boot Test + Testcontainers (PostgreSQL) | ✅ Çalışıyor (API testleri eklenecek) |
+| 3 | Integration Test | Spring Boot Test + Testcontainers (PostgreSQL) | ✅ Çalışıyor |
 | 4 | E2E Test | Selenium + headless Chrome | ✅ Çalışıyor (kullanıcı senaryoları eklenecek) |
 | 5 | AI Agent Test | LLM tabanlı test ajanı | 🚧 Yer tutucu |
 | 6 | Deploy | Docker | 🚧 Yer tutucu |
@@ -44,6 +44,15 @@ flowchart LR
 Her test aşamasının sonuçları koşunun özet sayfasında tablo olarak, ayrıntılı raporlar da artifact olarak yayımlanır. Unit Test aşamasında ayrıca bir kalite kapısı vardır: iş kuralları paketinin satır kapsamı %90'ın altına düşerse aşama başarısız olur.
 
 Pipeline tanımı: [`.github/workflows/ci-cd.yml`](.github/workflows/ci-cd.yml)
+
+## Test katmanları
+
+| Katman | Ne doğrulanır | Testler |
+|---|---|---|
+| Birim (`*Test`) | İş kurallarının sınır değerleri ve denetleyicilerin HTTP sözleşmesi. Servis sahte nesnedir; veritabanı ve Docker gerekmez. | `rules`, `listing`, `api` ve `web` paketlerindeki `*Test` sınıfları |
+| Entegrasyon (`*IT`) | Hiçbir parça sahte değildir: gerçek HTTP isteği → denetleyici → servis → kurallar → PostgreSQL (Testcontainers). API uçları ve hata kodları, Flyway göçleri, şema kısıtları ve web sayfaları. | `ListingApiIT`, `ListingServiceIT`, `ReferenceDataIT`, `WebPagesIT`, `ApplicationIT` |
+
+Test adlarının başındaki kimlikler (ör. `K3`, `G3`, `A2`) [`docs/gereksinimler.md`](docs/gereksinimler.md) içindeki kurallarla eşleşir; böylece hangi gereksinimin hangi testle doğrulandığı pipeline raporundan izlenebilir.
 
 ## Mimari
 
@@ -96,7 +105,7 @@ Kalıcı bir veritabanıyla çalıştırmak için bağlantı bilgileri ortam de�
 - [x] **2. İş kuralları ve birim testleri** — yetki belgesi doğrulama, veri tutarlılığı, kapsam raporu, pipeline özetinde test sonuçları
 - [x] **3. Alan modeli ve veritabanı** — ilan varlığı ve durumları, referans fiyatlar, PostgreSQL, değerlendirme servisi
 - [x] **4. Arayüz ve REST API** — ilan listesi, ilan ekleme formu, admin onay ekranı
-- [ ] **5. Entegrasyon testleri** — Testcontainers ile gerçek PostgreSQL, API uçları
+- [x] **5. Entegrasyon testleri** — Testcontainers ile gerçek PostgreSQL, API uçları
 - [ ] **6. Selenium E2E senaryoları** — ilan oluşturma, anomali uyarısı, admin onayı
 - [ ] **7. Docker ve deploy** — imaj oluşturma, bulut ortamına dağıtım, deploy sonrası doğrulama
 - [ ] **8. AI test ajanı I** — gereksinim analizi, test senaryosu üretimi, eksik test analizi
