@@ -168,6 +168,10 @@ class ListingApiControllerTest {
             "{\"title\": \"x\", \"licenseCode\": \"3400123\", \"brand\": \"a\", \"model\": \"b\","
                     + " \"modelYear\": 2022, \"mileageKm\": 99999999999, \"price\": 1}",
             "{\"title\": \"x\", \"licenseCode\": \"3400123\", \"brand\": \"a\", \"model\": \"b\","
+                    + " \"modelYear\": 2022.5, \"mileageKm\": 1, \"price\": 1}",
+            "{\"title\": \"x\", \"licenseCode\": \"3400123\", \"brand\": \"a\", \"model\": \"b\","
+                    + " \"modelYear\": 2022, \"mileageKm\": 60000.7, \"price\": 1}",
+            "{\"title\": \"x\", \"licenseCode\": \"3400123\", \"brand\": \"a\", \"model\": \"b\","
                     + " \"modelYear\": 2022, \"mileageKm\": 1, \"price\": \"ucuz\"}"
     })
     @DisplayName("Bozuk JSON ya da yanlış türde alan 400 döner")

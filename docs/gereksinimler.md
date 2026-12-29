@@ -81,7 +81,7 @@ Aşağıdaki koşullar **biçimseldir**: sağlanmazsa ilan hiç kaydedilmez ve g
 |---|---|
 | G1 | Başlık, marka, model, yetki belgesi kodu, model yılı, kilometre ve fiyat zorunludur; metin alanları yalnızca boşluktan oluşamaz. |
 | G2 | Başlık en çok 120, marka ve model en çok 60, yetki belgesi kodu en çok 40 karakter olabilir. |
-| G3 | Model yılı ve kilometre tam sayı olmalıdır. |
+| G3 | Model yılı ve kilometre tam sayı olmalıdır; kesirli değer (ör. `2022.5`) yuvarlanmaz, reddedilir. |
 | G4 | Fiyat sayı olmalıdır; tam kısmı en çok 12, ondalık kısmı en çok 2 hane olabilir. |
 | G5 | Metin alanları kontrol karakteri içeremez. |
 
