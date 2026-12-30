@@ -1,0 +1,51 @@
+# Render Blueprint: canlı ortamın kod olarak tanımı.
+# Render'da "New > Blueprint" ile bu depo seçildiğinde aşağıdaki veritabanı ve web servisi oluşturulur.
+#
+# Web servisi kaynak koddan değil, pipeline'ın ürettiği hazır Docker imajından çalışır.
+# Render, imaj güncellense de kendiliğinden deploy etmez; deploy'u yalnızca pipeline'ın son aşaması
+# (deploy hook ile) tetikler. Böylece testlerden geçmeyen kod canlı ortama çıkamaz.
+
+databases:
+  - name: ilanguard-db
+    databaseName: ilanguard
+    user: ilanguard
+    plan: free
+    region: frankfurt
+    postgresMajorVersion: "17"
+    ipAllowList: []   # Dışarıdan erişim kapalı; yalnızca Render iç ağındaki web servisi bağlanır.
+
+services:
+  - type: web
+    name: ilanguard
+    runtime: image
+    image:
+      url: ghcr.io/ibrahimhalilakgl/ilanguard:latest
+    plan: free
+    region: frankfurt
+    # Render yeni sürümü ancak bu uç 200 döndükten sonra yayına alır; aksi hâlde eski sürüm yayında kalır.
+    healthCheckPath: /actuator/health
+    envVars:
+      # Veritabanı bağlantı bilgileri Render tarafından verilir; parola depoda yer almaz.
+      - key: DB_HOST
+        fromDatabase:
+          name: ilanguard-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: ilanguard-db
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: ilanguard-db
+          property: database
+      - key: DB_USER
+        fromDatabase:
+          name: ilanguard-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: ilanguard-db
+          property: password
+      # Ücretsiz plandaki küçük veritabanı için bağlantı havuzu küçük tutulur.
+      - key: SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE
+        value: "5"
