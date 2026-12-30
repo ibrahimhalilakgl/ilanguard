@@ -39,11 +39,27 @@ flowchart LR
 | 3 | Integration Test | Spring Boot Test + Testcontainers (PostgreSQL) | ✅ Çalışıyor |
 | 4 | E2E Test | Selenium + headless Chrome | ✅ Çalışıyor |
 | 5 | AI Agent Test | LLM tabanlı test ajanı | 🚧 Yer tutucu |
-| 6 | Deploy | Docker | 🚧 Yer tutucu |
+| 6 | Deploy | Docker, GitHub Container Registry, Render | ✅ İmaj oluşturma, doğrulama ve kayıt defteri · ⏳ canlı ortam kurulumu |
 
 Her test aşamasının sonuçları koşunun özet sayfasında tablo olarak, ayrıntılı raporlar da artifact olarak yayımlanır. Unit Test aşamasında ayrıca bir kalite kapısı vardır: iş kuralları paketinin satır kapsamı %90'ın altına düşerse aşama başarısız olur.
 
 Pipeline tanımı: [`.github/workflows/ci-cd.yml`](.github/workflows/ci-cd.yml)
+
+## Deploy
+
+Deploy aşaması yalnızca `main` dalında ve önceki tüm aşamalar başarılıysa çalışır:
+
+```mermaid
+flowchart LR
+    A[Docker imajı oluştur] --> B[İmajı konteynerde doğrula]
+    B --> C[Kayıt defterine gönder]
+    C --> D[Render'a deploy et]
+    D --> E[Canlı ortamı doğrula]
+```
+
+Deploy'un başarılı sayılması için canlı ortamın **pipeline'ı tetikleyen commit'i** çalıştırdığı, sağlık ucunun `UP` döndüğü, ana sayfanın açıldığı ve API'nin veritabanından okuduğu doğrulanır. Yeni sürüm açılamazsa eski sürüm yayında kalır ve pipeline kırmızıya döner.
+
+Ayrıntılar, tasarım kararları ve kurulum adımları: [`docs/deploy.md`](docs/deploy.md)
 
 ## Test katmanları
 
@@ -116,7 +132,14 @@ mvn verify -DskipUnitTests=true -Pe2e    # Selenium E2E testleri (Docker ve Chro
 
 E2E testlerini tarayıcıyı görerek izlemek için komuta `-Dselenium.headless=false` eklenir.
 
-Kalıcı bir veritabanıyla çalıştırmak için bağlantı bilgileri ortam değişkenleriyle verilir: `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`.
+Kalıcı bir veritabanıyla çalıştırmak için bağlantı bilgileri ortam değişkenleriyle verilir: `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`.
+
+Docker imajını yerelde oluşturup denemek için:
+
+```bash
+docker build --build-arg APP_COMMIT=deneme -t ilanguard:deneme .
+bash scripts/imaj-testi.sh ilanguard:deneme deneme    # imajı PostgreSQL ile çalıştırıp doğrular
+```
 
 ## Yol haritası
 
@@ -133,4 +156,4 @@ Kalıcı bir veritabanıyla çalıştırmak için bağlantı bilgileri ortam de�
 
 ## Teknolojiler
 
-Java 21 · Spring Boot 4 · Thymeleaf · PostgreSQL · Flyway · Maven · JUnit · Mockito · JaCoCo · Testcontainers · Selenium · GitHub Actions
+Java 21 · Spring Boot 4 · Thymeleaf · PostgreSQL · Flyway · Maven · JUnit · Mockito · JaCoCo · Testcontainers · Selenium · Docker · GitHub Actions · GitHub Container Registry · Render

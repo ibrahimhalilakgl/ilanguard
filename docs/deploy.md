@@ -39,10 +39,9 @@ Sürüm kontrolü bilerek eklenmiştir: yalnızca "sağlık ucu 200 dönüyor" d
 
 ## 4. Bir kerelik kurulum
 
-1. **İmajı herkese açık yapma.** Pipeline `main` dalında ilk kez çalıştığında imaj kayıt defterine gönderilir. GitHub'da *Profil → Packages → ilanguard → Package settings → Change visibility → Public* ile imaj herkese açık yapılır; böylece Render parola olmadan çekebilir.
-2. **Render ortamını oluşturma.** Render panelinde *New → Blueprint* ile bu depo seçilir; `render.yaml` içindeki veritabanı ve web servisi oluşturulur.
-3. **Deploy hook.** Render'da web servisinin *Settings → Deploy Hook* adresi kopyalanır ve GitHub deposunda *Settings → Secrets and variables → Actions* altında `RENDER_DEPLOY_HOOK_URL` adlı gizli anahtar olarak kaydedilir.
-4. **Canlı adres.** Aynı sayfanın *Variables* sekmesinde `APP_URL` adlı değişkene servisin adresi yazılır (ör. `https://ilanguard.onrender.com`).
+1. **Render ortamını oluşturma.** Render panelinde *New → Blueprint* ile bu depo seçilir; `render.yaml` içindeki veritabanı ve web servisi oluşturulur. İmaj herkese açık bir depodan yayımlandığı için kendisi de herkese açıktır; Render onu parola olmadan çeker.
+2. **Deploy hook.** Render'da web servisinin *Settings → Deploy Hook* adresi kopyalanır ve GitHub deposunda *Settings → Secrets and variables → Actions* altında `RENDER_DEPLOY_HOOK_URL` adlı gizli anahtar olarak kaydedilir.
+3. **Canlı adres.** Aynı sayfanın *Variables* sekmesinde `APP_URL` adlı değişkene servisin adresi yazılır (ör. `https://ilanguard.onrender.com`). Bu değişken tanımlı değilken Deploy aşaması imajı oluşturup doğrular ve kayıt defterine gönderir, canlıya deploy adımını ise uyarı vererek atlar.
 
 | Ad | Tür | İçerik |
 |---|---|---|
