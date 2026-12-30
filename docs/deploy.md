@@ -14,7 +14,7 @@ Deploy aşaması yalnızca `main` dalında ve önceki beş aşama (Build, Unit T
 | 4 | Deploy | Render'ın deploy hook'u, tam olarak o commit'in imajıyla çağrılır. |
 | 5 | Canlı doğrulama | [`scripts/dogrula.sh`](../scripts/dogrula.sh) canlı adrese karşı çalışır; başarısız olursa pipeline kırmızıya döner. |
 
-Canlı ortamın tanımı (web servisi, veritabanı, ortam değişkenleri) depodaki [`render.yaml`](../render.yaml) dosyasındadır.
+Canlı ortam <https://ilanguard.onrender.com> adresindedir. Tanımı (web servisi, veritabanı, ortam değişkenleri) depodaki [`render.yaml`](../render.yaml) dosyasındadır.
 
 ## 2. Deploy'un doğrulanması
 
@@ -41,7 +41,9 @@ Sürüm kontrolü bilerek eklenmiştir: yalnızca "sağlık ucu 200 dönüyor" d
 
 1. **Render ortamını oluşturma.** Render panelinde *New → Blueprint* ile bu depo seçilir; `render.yaml` içindeki veritabanı ve web servisi oluşturulur. İmaj herkese açık bir depodan yayımlandığı için kendisi de herkese açıktır; Render onu parola olmadan çeker.
 2. **Deploy hook.** Render'da web servisinin *Settings → Deploy Hook* adresi kopyalanır ve GitHub deposunda *Settings → Secrets and variables → Actions* altında `RENDER_DEPLOY_HOOK_URL` adlı gizli anahtar olarak kaydedilir.
-3. **Canlı adres.** Aynı sayfanın *Variables* sekmesinde `APP_URL` adlı değişkene servisin adresi yazılır (ör. `https://ilanguard.onrender.com`). Bu değişken tanımlı değilken Deploy aşaması imajı oluşturup doğrular ve kayıt defterine gönderir, canlıya deploy adımını ise uyarı vererek atlar.
+3. **Canlı adres.** Aynı sayfanın *Variables* sekmesinde `APP_URL` adlı değişkene servisin adresi yazılır (`https://ilanguard.onrender.com`).
+
+Bu iki ayardan biri eksikse Deploy aşaması başarısız olur; canlıya çıkmamış bir koşu yeşil görünmez.
 
 | Ad | Tür | İçerik |
 |---|---|---|

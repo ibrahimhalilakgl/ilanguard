@@ -6,6 +6,8 @@
 
 İlanGuard, araç ilanlarını üç iş kuralına göre otomatik denetleyen bir Spring Boot web uygulamasıdır. Projenin asıl amacı uygulamanın kendisinden çok, onu commit'ten deploy'a kadar otomatik test eden bir CI/CD altyapısı kurmaktır: birim, entegrasyon ve Selenium E2E testlerinin yanında LLM tabanlı bir yapay zekâ test ajanı da pipeline'ın bir aşaması olarak çalışır.
 
+**Canlı ortam:** <https://ilanguard.onrender.com> — `main` dalındaki her başarılı pipeline koşusunun sonunda güncellenir. Ücretsiz planda çalıştığı için bir süre istek almadıysa ilk açılış bir dakika kadar sürebilir.
+
 ## İş kuralları
 
 | Kural | Davranış |
@@ -39,7 +41,7 @@ flowchart LR
 | 3 | Integration Test | Spring Boot Test + Testcontainers (PostgreSQL) | ✅ Çalışıyor |
 | 4 | E2E Test | Selenium + headless Chrome | ✅ Çalışıyor |
 | 5 | AI Agent Test | LLM tabanlı test ajanı | 🚧 Yer tutucu |
-| 6 | Deploy | Docker, GitHub Container Registry, Render | ✅ İmaj oluşturma, doğrulama ve kayıt defteri · ⏳ canlı ortam kurulumu |
+| 6 | Deploy | Docker, GitHub Container Registry, Render | ✅ Çalışıyor |
 
 Her test aşamasının sonuçları koşunun özet sayfasında tablo olarak, ayrıntılı raporlar da artifact olarak yayımlanır. Unit Test aşamasında ayrıca bir kalite kapısı vardır: iş kuralları paketinin satır kapsamı %90'ın altına düşerse aşama başarısız olur.
 
@@ -149,7 +151,7 @@ bash scripts/imaj-testi.sh ilanguard:deneme deneme    # imajı PostgreSQL ile ç
 - [x] **4. Arayüz ve REST API** — ilan listesi, ilan ekleme formu, admin onay ekranı
 - [x] **5. Entegrasyon testleri** — Testcontainers ile gerçek PostgreSQL, API uçları
 - [x] **6. Selenium E2E senaryoları** — ilan oluşturma, anomali uyarısı, admin onayı
-- [ ] **7. Docker ve deploy** — imaj oluşturma, bulut ortamına dağıtım, deploy sonrası doğrulama
+- [x] **7. Docker ve deploy** — imaj oluşturma, bulut ortamına dağıtım, deploy sonrası doğrulama
 - [ ] **8. AI test ajanı I** — gereksinim analizi, test senaryosu üretimi, eksik test analizi
 - [ ] **9. AI test ajanı II** — senaryoları çalıştırma, hata tespiti, log analizi, rapor
 - [ ] **10. Kapanış** — hata durumunda pipeline'ın durduğunun gösterimi, dokümantasyon
