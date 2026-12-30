@@ -189,21 +189,18 @@ jobs:
           docker push "$IMAGE:$GITHUB_SHA"
           docker push "$IMAGE:latest"
 
-      - name: Canlı ortam yapılandırılmamış
-        if: vars.APP_URL == ''
-        run: |
-          echo "::warning title=Deploy atlandı::APP_URL değişkeni tanımlı değil; imaj kayıt defterine gönderildi ama canlı ortama deploy edilmedi. Kurulum: docs/deploy.md"
-          echo "### ⚠️ Deploy atlandı" >> "$GITHUB_STEP_SUMMARY"
-          echo "Canlı ortam henüz yapılandırılmadı (\`APP_URL\` değişkeni yok). İmaj doğrulandı ve kayıt defterine gönderildi: \`$IMAGE:$GITHUB_SHA\`" >> "$GITHUB_STEP_SUMMARY"
-
       # Render, imaj güncellense de kendiliğinden deploy etmez; deploy yalnızca bu adımla tetiklenir.
+      # Canlı ortam ayarları eksikse aşama başarısız olur: deploy edilmemiş bir koşu yeşil görünmez.
       - name: Canlı ortama deploy et
-        if: vars.APP_URL != ''
         env:
           RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
         run: |
+          if [ -z "$APP_URL" ]; then
+            echo "::error title=Deploy::APP_URL değişkeni tanımlı değil. Kurulum: docs/deploy.md"
+            exit 1
+          fi
           if [ -z "$RENDER_DEPLOY_HOOK_URL" ]; then
-            echo "::error title=Deploy::RENDER_DEPLOY_HOOK_URL gizli anahtarı tanımlı değil."
+            echo "::error title=Deploy::RENDER_DEPLOY_HOOK_URL gizli anahtarı tanımlı değil. Kurulum: docs/deploy.md"
             exit 1
           fi
           # Tam olarak bu commit'in imajı deploy edilir (etiket = commit SHA).
@@ -217,11 +214,9 @@ jobs:
           esac
 
       - name: Canlı ortamı doğrula
-        if: vars.APP_URL != ''
         run: bash scripts/dogrula.sh "$APP_URL" "$GITHUB_SHA" 900
 
       - name: Deploy özeti
-        if: vars.APP_URL != ''
         run: |
           {
             echo "### 🚀 Deploy başarılı"
