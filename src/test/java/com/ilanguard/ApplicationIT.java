@@ -8,6 +8,7 @@ import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.ilanguard.support.ApiReply;
 import com.ilanguard.support.IntegrationTestBase;
 
 /**
@@ -31,6 +32,17 @@ class ApplicationIT extends IntegrationTestBase {
 
         assertThat(response.statusCode()).isEqualTo(200);
         assertThat(response.body()).contains("\"status\":\"UP\"");
+    }
+
+    @Test
+    @DisplayName("Sürüm ucu uygulamanın sürümünü ve üretildiği commit'i bildirir")
+    void infoEndpointReportsVersionAndCommit() {
+        ApiReply info = ApiReply.of(get("/actuator/info"));
+
+        assertThat(info.status()).isEqualTo(200);
+        assertThat(info.text("$.app.version")).matches("\\d+\\.\\d+\\.\\d+.*");
+        // Commit, Docker imajı oluşturulurken verilir; imaj dışında çalışırken "local" görünür.
+        assertThat(info.text("$.app.commit")).isEqualTo(System.getenv().getOrDefault("APP_COMMIT", "local"));
     }
 
     @Test
