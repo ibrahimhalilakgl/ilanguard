@@ -84,6 +84,13 @@ class ConsistencyCheckerTest {
                     .containsExactly(Finding.MILEAGE_NEGATIVE);
         }
 
+        @ParameterizedTest(name = "kilometre = {0}")
+        @ValueSource(ints = {0, 1})
+        @DisplayName("Sıfır kilometre negatif sayılmaz; bu yılın modeli için hiç bulgu üretmez")
+        void zeroMileageIsNotNegative(int mileageKm) {
+            assertThat(checker.check(VALID_PRICE, CURRENT_YEAR, mileageKm, CURRENT_YEAR)).isEmpty();
+        }
+
         @ParameterizedTest(name = "{0} model, {1} km -> yüksek kilometre uyarısı: {2}")
         @CsvSource({
                 // yaş 0 (bu yılın modeli): sınır 50.000 km
