@@ -25,6 +25,7 @@
               mvn test                               -> yalnızca birim testleri (*Test)
               mvn verify -DskipUnitTests=true        -> yalnızca entegrasyon testleri (*IT)
               mvn verify -DskipUnitTests=true -Pe2e  -> yalnızca Selenium E2E testleri (*E2E)
+              mvn verify -DskipUnitTests=true -Pai-agent -> yalnızca yapay zekâ test ajanı (*AgentRun)
         -->
         <skipTests>false</skipTests>
         <skipUnitTests>${skipTests}</skipUnitTests>
@@ -168,6 +169,13 @@
             <id>e2e</id>
             <properties>
                 <it.includes>**/*E2E.java</it.includes>
+            </properties>
+        </profile>
+        <profile>
+            <!-- Gerçek dil modelini çağırır; GEMINI_API_KEY ortam değişkenini gerektirir. -->
+            <id>ai-agent</id>
+            <properties>
+                <it.includes>**/*AgentRun.java</it.includes>
             </properties>
         </profile>
     </profiles>
