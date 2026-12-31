@@ -40,7 +40,7 @@ flowchart LR
 | 2 | Unit Test | JUnit + Mockito, JaCoCo | ✅ Çalışıyor |
 | 3 | Integration Test | Spring Boot Test + Testcontainers (PostgreSQL) | ✅ Çalışıyor |
 | 4 | E2E Test | Selenium + headless Chrome | ✅ Çalışıyor |
-| 5 | AI Agent Test | LLM tabanlı test ajanı | 🚧 Yer tutucu |
+| 5 | AI Agent Test | Gemini API kullanan test ajanı | ✅ Senaryo üretimi ve eksik test analizi · ⏳ senaryoların çalıştırılması |
 | 6 | Deploy | Docker, GitHub Container Registry, Render | ✅ Çalışıyor |
 
 Her test aşamasının sonuçları koşunun özet sayfasında tablo olarak, ayrıntılı raporlar da artifact olarak yayımlanır. Unit Test aşamasında ayrıca bir kalite kapısı vardır: iş kuralları paketinin satır kapsamı %90'ın altına düşerse aşama başarısız olur.
@@ -62,6 +62,19 @@ flowchart LR
 Deploy'un başarılı sayılması için canlı ortamın **pipeline'ı tetikleyen commit'i** çalıştırdığı, sağlık ucunun `UP` döndüğü, ana sayfanın açıldığı ve API'nin veritabanından okuduğu doğrulanır. Yeni sürüm açılamazsa eski sürüm yayında kalır ve pipeline kırmızıya döner.
 
 Ayrıntılar, tasarım kararları ve kurulum adımları: [`docs/deploy.md`](docs/deploy.md)
+
+## Yapay zekâ test ajanı
+
+AI Agent Test aşamasında bir dil modeli (Google Gemini) iki iş yapar:
+
+- **Gereksinim analizi ve senaryo üretimi:** [`docs/gereksinimler.md`](docs/gereksinimler.md) içindeki her kural için test koşullarını (sınır değerleri, eşdeğerlik sınıfları) çıkarır ve REST API üzerinden çalıştırılabilir senaryolara dönüştürür.
+- **Eksik test analizi:** çıkardığı her test koşulunu mevcut testlerin kaynak koduyla karşılaştırır; koşulu sınayan testi gösterir ya da sınanmadığını gerekçesiyle bildirir.
+
+Modelin çıktısına körü körüne güvenilmez. Her senaryo kodla denetlenir (kural kimliği, bulgu kodları ve hata kodları dokümanda tanımlı mı, istek izin verilen adrese mi gidiyor); geçemeyen senaryo nedeniyle birlikte modele geri gönderilip düzelttirilir. Model bir koşulun sınandığını söylüyorsa depoda gerçekten bulunan bir testi göstermek zorundadır; gösteremezse koşul kapsanmamış sayılır. Kapsam oranını da model değil kod hesaplar.
+
+Ajanın raporu her koşunun özet sayfasında görünür; senaryolar, analiz sonuçları ve modelle yapılan konuşmaların tamamı `ai-agent-raporu` artifact'indedir.
+
+Ayrıntılar: [`docs/ai-ajan.md`](docs/ai-ajan.md)
 
 ## Test katmanları
 
@@ -130,6 +143,7 @@ mvn spring-boot:test-run                 # uygulama: http://localhost:8080 (Dock
 mvn test                                 # birim testleri
 mvn verify -DskipUnitTests=true          # entegrasyon testleri (Docker gerekir)
 mvn verify -DskipUnitTests=true -Pe2e    # Selenium E2E testleri (Docker ve Chrome gerekir)
+mvn verify -DskipUnitTests=true -Pai-agent   # yapay zekâ test ajanı (GEMINI_API_KEY ortam değişkeni gerekir)
 ```
 
 E2E testlerini tarayıcıyı görerek izlemek için komuta `-Dselenium.headless=false` eklenir.
@@ -152,10 +166,10 @@ bash scripts/imaj-testi.sh ilanguard:deneme deneme    # imajı PostgreSQL ile ç
 - [x] **5. Entegrasyon testleri** — Testcontainers ile gerçek PostgreSQL, API uçları
 - [x] **6. Selenium E2E senaryoları** — ilan oluşturma, anomali uyarısı, admin onayı
 - [x] **7. Docker ve deploy** — imaj oluşturma, bulut ortamına dağıtım, deploy sonrası doğrulama
-- [ ] **8. AI test ajanı I** — gereksinim analizi, test senaryosu üretimi, eksik test analizi
+- [x] **8. AI test ajanı I** — gereksinim analizi, test senaryosu üretimi, eksik test analizi
 - [ ] **9. AI test ajanı II** — senaryoları çalıştırma, hata tespiti, log analizi, rapor
 - [ ] **10. Kapanış** — hata durumunda pipeline'ın durduğunun gösterimi, dokümantasyon
 
 ## Teknolojiler
 
-Java 21 · Spring Boot 4 · Thymeleaf · PostgreSQL · Flyway · Maven · JUnit · Mockito · JaCoCo · Testcontainers · Selenium · Docker · GitHub Actions · GitHub Container Registry · Render
+Java 21 · Spring Boot 4 · Thymeleaf · PostgreSQL · Flyway · Maven · JUnit · Mockito · JaCoCo · Testcontainers · Selenium · Gemini API · Docker · GitHub Actions · GitHub Container Registry · Render
