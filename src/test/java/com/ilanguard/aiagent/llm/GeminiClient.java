@@ -48,7 +48,7 @@ public final class GeminiClient implements LlmClient {
     public record Settings(Duration requestTimeout, int attemptsPerModel, Duration firstBackoff) {
 
         public static Settings defaults() {
-            return new Settings(Duration.ofSeconds(240), 3, Duration.ofSeconds(5));
+            return new Settings(Duration.ofSeconds(360), 3, Duration.ofSeconds(10));
         }
     }
 

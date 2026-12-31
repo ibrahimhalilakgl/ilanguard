@@ -186,11 +186,16 @@ public final class ScenarioValidator {
                 Json.bool(step, "saveId"),
                 Json.integer(step, "expectedStatus"),
                 blankToNull(Json.string(step, "expectedListingStatus")),
-                Json.strings(step, "mustHaveFindings"),
-                Json.strings(step, "mustNotHaveFindings"),
+                nonBlank(Json.strings(step, "mustHaveFindings")),
+                nonBlank(Json.strings(step, "mustNotHaveFindings")),
                 blankToNull(Json.string(step, "expectedError")),
-                Json.strings(step, "bodyContains"),
-                Json.strings(step, "bodyNotContains"));
+                nonBlank(Json.strings(step, "bodyContains")),
+                nonBlank(Json.strings(step, "bodyNotContains")));
+    }
+
+    /** Model "beklenti yok" demek için bazen boş metin içeren liste döndürür; boş öğeler beklenti sayılmaz. */
+    private static List<String> nonBlank(List<String> values) {
+        return values.stream().filter(value -> !value.isBlank()).toList();
     }
 
     private static String blankToNull(String value) {

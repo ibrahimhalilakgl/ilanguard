@@ -145,6 +145,23 @@ class ScenarioValidatorTest {
     }
 
     @Test
+    @DisplayName("Listelerdeki boş metinler beklenti sayılmaz; senaryo bu yüzden reddedilmez")
+    void blankListEntriesAreIgnored() {
+        ObjectNode scenario = validScenario();
+        ObjectNode step = (ObjectNode) scenario.path("steps").path(0);
+        step.set("mustHaveFindings", Json.parse("[\"\"]"));
+        step.set("mustNotHaveFindings", Json.parse("[\" \", \"MILEAGE_NEGATIVE\"]"));
+        step.set("bodyNotContains", Json.parse("[\"\"]"));
+
+        assertThat(validator.problems(scenario)).isEmpty();
+
+        ScenarioStep converted = validator.toScenario("S-D3-01", scenario).steps().getFirst();
+        assertThat(converted.mustHaveFindings()).isEmpty();
+        assertThat(converted.mustNotHaveFindings()).containsExactly("MILEAGE_NEGATIVE");
+        assertThat(converted.bodyNotContains()).isEmpty();
+    }
+
+    @Test
     @DisplayName("Adım sayısı sınırlıdır")
     void limitsTheNumberOfSteps() {
         ObjectNode scenario = validScenario();

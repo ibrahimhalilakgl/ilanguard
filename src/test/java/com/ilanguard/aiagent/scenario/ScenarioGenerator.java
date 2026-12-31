@@ -126,8 +126,14 @@ public final class ScenarioGenerator {
 
             List<ScenarioGeneration.Rejected> newlyRejected = new ArrayList<>();
             List<String> newlyRejectedJson = new ArrayList<>();
+            JsonNode root = null;
             try {
-                JsonNode root = Json.parse(reply);
+                root = Json.parse(reply);
+                unreadable = null;
+            } catch (RuntimeException e) {
+                unreadable = "Yanıt geçerli JSON değildi.";
+            }
+            if (root != null) {
                 for (JsonNode entry : root.path("analysis")) {
                     String requirementId = Json.string(entry, "requirementId");
                     List<String> found = Json.strings(entry, "conditions");
@@ -148,9 +154,6 @@ public final class ScenarioGenerator {
                         }
                     }
                 }
-                unreadable = null;
-            } catch (RuntimeException e) {
-                unreadable = "Yanıt geçerli JSON değildi.";
             }
             rejected = newlyRejected;
             rejectedJson = newlyRejectedJson;
@@ -193,7 +196,9 @@ public final class ScenarioGenerator {
                 1. `analysis`: gereksinimin test koşulları — eşdeğerlik sınıfları, sınır değerleri ve başka \
                 kurallarla bağımlılıklar. Koşul başına bir kısa cümle, gereksinim başına 2–5 koşul.
                 2. `scenarios`: bu koşullardan en önemlilerini sınayan çalıştırılabilir senaryolar. Gereksinim \
-                başına en az 1, en çok %d senaryo. Sınır değerlerine ve hatalı girdilere öncelik ver.
+                başına 2 senaryo hedefle (en az 1, en çok %d). Sınır değeri olan kurallarda sınırın iki yanını da \
+                sına: biri kuralı ihlal eden değer, diğeri tam sınırda kalıp geçerli sayılan değer. Sınırı \
+                olmayan kurallarda bir geçerli, bir hatalı durum seç.
 
                 Kapsanacak gereksinim kimlikleri: %s
 
