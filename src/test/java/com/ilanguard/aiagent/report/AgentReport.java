@@ -7,6 +7,13 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import com.ilanguard.aiagent.execution.Diagnosis;
+import com.ilanguard.aiagent.execution.FailureAnalyzer;
+import com.ilanguard.aiagent.execution.ScenarioResult;
+import com.ilanguard.aiagent.execution.ScenarioRun;
+import com.ilanguard.aiagent.execution.ScenarioRun.Outcome;
+import com.ilanguard.aiagent.execution.StepChecker;
+import com.ilanguard.aiagent.execution.StepResult;
 import com.ilanguard.aiagent.gaps.GapAnalysis;
 import com.ilanguard.aiagent.gaps.GapAnalysis.Coverage;
 import com.ilanguard.aiagent.gaps.GapAnalysis.ConditionCoverage;
@@ -38,31 +45,34 @@ public final class AgentReport {
 
     /**
      * @param scenarios senaryo üretimi tamamlanamadıysa {@code null}
+     * @param run       senaryolar çalıştırılamadıysa {@code null}
      * @param gaps      eksik test analizi tamamlanamadıysa {@code null}
      * @param failures  aşamayı başarısız kılan nedenler; boşsa aşama başarılıdır
      */
     public static String markdown(RequirementsDocument requirements, TestInventory inventory,
-                                  ScenarioGeneration scenarios, GapAnalysis gaps,
+                                  ScenarioGeneration scenarios, ScenarioRun run, GapAnalysis gaps,
                                   List<RecordingLlmClient.Call> calls, List<String> failures) {
         StringBuilder out = new StringBuilder();
         out.append("## 🤖 Yapay zekâ test ajanı\n\n");
         if (failures.isEmpty()) {
-            out.append("**Sonuç: ✅ başarılı.** Her gereksinim için senaryo üretildi ve mevcut testler ")
-                    .append("gereksinimlerle karşılaştırıldı.\n\n");
+            out.append("**Sonuç: ✅ başarılı.** Her gereksinim için senaryo üretildi, senaryolar uygulamaya karşı ")
+                    .append("çalıştırıldı ve mevcut testler gereksinimlerle karşılaştırıldı.\n\n");
         } else {
             out.append("**Sonuç: ❌ başarısız.**\n\n");
             failures.forEach(failure -> out.append("- ").append(failure.replace("\n", "\n  ")).append('\n'));
             out.append('\n');
         }
-        summary(out, requirements, inventory, scenarios, gaps, calls);
+        summary(out, requirements, inventory, scenarios, run, gaps, calls);
         scenarios(out, requirements, scenarios);
+        execution(out, run);
         gaps(out, gaps);
         calls(out, calls);
         return out.toString();
     }
 
     private static void summary(StringBuilder out, RequirementsDocument requirements, TestInventory inventory,
-                                ScenarioGeneration scenarios, GapAnalysis gaps, List<RecordingLlmClient.Call> calls) {
+                                ScenarioGeneration scenarios, ScenarioRun run, GapAnalysis gaps,
+                                List<RecordingLlmClient.Call> calls) {
         out.append("| | |\n|---|---|\n");
         out.append("| Analiz edilen gereksinim | ").append(requirements.requirements().size()).append(" |\n");
         out.append("| Üretilen senaryo | ");
@@ -72,6 +82,16 @@ public final class AgentReport {
             out.append(scenarios.scenarios().size())
                     .append(" (denetimden geçemeyip atılan: ").append(scenarios.rejected().size())
                     .append(", modele düzelttirme turu: ").append(scenarios.repairRounds()).append(')');
+        }
+        out.append(" |\n");
+        out.append("| Çalıştırılan senaryo | ");
+        if (run == null) {
+            out.append("çalıştırılamadı");
+        } else {
+            out.append(run.results().size()).append(" — ").append(run.count(Outcome.PASSED)).append(" geçti, ")
+                    .append(run.count(Outcome.DEFECT)).append(" uygulama hatası, ")
+                    .append(run.count(Outcome.INCONCLUSIVE)).append(" belirsiz, ")
+                    .append(run.count(Outcome.SCENARIO_ERROR)).append(" senaryo hatası");
         }
         out.append(" |\n");
         out.append("| İncelenen mevcut test yöntemi | ").append(inventory.tests().size()).append(" (")
@@ -94,7 +114,8 @@ public final class AgentReport {
         String models = calls.stream().filter(call -> !call.failed()).map(RecordingLlmClient.Call::model)
                 .distinct().collect(Collectors.joining(", "));
         out.append("| Dil modeli | ").append(models.isEmpty() ? "yanıt alınamadı" : models).append(" — ")
-                .append(calls.size()).append(" çağrı, ").append(seconds).append(" sn |\n\n");
+                .append(calls.size()).append(" çağrı, bekleme ve yeniden denemelerle ").append(seconds)
+                .append(" sn |\n\n");
     }
 
     private static void scenarios(StringBuilder out, RequirementsDocument requirements, ScenarioGeneration generation) {
@@ -192,8 +213,106 @@ public final class AgentReport {
         return text.toString();
     }
 
+    private static void execution(StringBuilder out, ScenarioRun run) {
+        out.append("### 2. Senaryoların çalıştırılması\n\n");
+        if (run == null) {
+            out.append("Bu adım tamamlanamadı.\n\n");
+            return;
+        }
+        out.append("Üretilen senaryolar, gerçek bir PostgreSQL ile ayağa kaldırılan uygulamaya karşı çalıştırıldı. ")
+                .append("Bir senaryonun geçip geçmediğine dil modeli değil kod karar verir: her adımda durum kodu, ")
+                .append("ilan durumu, bulgular ve yanıt gövdesi beklentiyle karşılaştırılır; ayrıca hiçbir yanıtın ")
+                .append("5xx olmadığı ve senaryo sırasında uygulama logunda hata bulunmadığı denetlenir.\n\n");
+        out.append("| Sonuç | Senaryo | Aşamaya etkisi |\n|---|---|---|\n");
+        out.append("| ✅ Geçti | ").append(run.count(Outcome.PASSED)).append(" | – |\n");
+        out.append("| ❌ Uygulama hatası | ").append(run.count(Outcome.DEFECT))
+                .append(" | Aşamayı başarısız kılar |\n");
+        out.append("| ❓ Belirsiz | ").append(run.count(Outcome.INCONCLUSIVE))
+                .append(" | Aşamayı başarısız kılar |\n");
+        out.append("| ⚠️ Senaryo hatası | ").append(run.count(Outcome.SCENARIO_ERROR))
+                .append(" | Aşamayı başarısız kılmaz: uygulama doğru, modelin ürettiği beklenti yanlış |\n\n");
+
+        List<ScenarioResult> notPassed = run.notPassed();
+        if (!notPassed.isEmpty()) {
+            out.append("#### Geçemeyen senaryolar\n\n");
+            out.append("Her biri için dil modeli isteği, yanıtı ve senaryo sırasındaki uygulama loglarını inceleyip ")
+                    .append("olası nedeni değerlendirdi. 5xx yanıtı ya da logda hata varsa sonuç modelin görüşünden ")
+                    .append("bağımsız olarak uygulama hatasıdır; \"senaryo hatası\" hükmü ise ancak model dayandığı ")
+                    .append("cümleyi gereksinim dokümanından aynen gösterebildiyse kabul edilir.\n\n");
+            for (ScenarioResult result : notPassed) {
+                failure(out, result, run.outcomeOf(result), run.diagnoses().get(result.scenario().id()));
+            }
+        }
+
+        out.append("<details>\n<summary>Çalıştırılan senaryoların tamamı</summary>\n\n");
+        out.append("| Senaryo | Gereksinim | Sonuç | Adım | Süre |\n|---|---|---|---|---|\n");
+        for (ScenarioResult result : run.results()) {
+            Outcome outcome = run.outcomeOf(result);
+            out.append("| **").append(result.scenario().id()).append("** ").append(cell(result.scenario().title()))
+                    .append(" | ").append(result.scenario().requirementId())
+                    .append(" | ").append(outcome.icon()).append(' ').append(outcome.label())
+                    .append(" | ").append(result.steps().size()).append(" / ").append(result.scenario().steps().size())
+                    .append(" | ").append(result.durationMs()).append(" ms |\n");
+        }
+        out.append("\n</details>\n\n");
+    }
+
+    private static void failure(StringBuilder out, ScenarioResult result, Outcome outcome, Diagnosis diagnosis) {
+        out.append("**").append(outcome.icon()).append(' ').append(result.scenario().id()).append(" — ")
+                .append(inline(result.scenario().title())).append("** · gereksinim ")
+                .append(result.scenario().requirementId()).append(" · ").append(outcome.label()).append("\n\n");
+        out.append("| | |\n|---|---|\n");
+        int failedStep = result.failedStepNumber();
+        if (failedStep == 0) {
+            out.append("| Beklentiler | Hepsi karşılandı; senaryo yalnızca uygulama logundaki hata yüzünden geçemedi |\n");
+        } else {
+            StepResult step = result.steps().get(failedStep - 1);
+            out.append("| Başarısız adım | ").append(failedStep).append(". ")
+                    .append(code(step.step().method() + " " + step.path()));
+            if (step.step().body() != null && !step.step().body().isBlank()) {
+                out.append(' ').append(code(shorten(step.step().body())));
+            }
+            out.append(" |\n");
+            out.append("| Beklenen | ").append(cell(expectation(step.step()))).append(" |\n");
+            out.append("| Gerçekleşen | ");
+            if (step.error() != null) {
+                out.append(cell(step.error()));
+            } else {
+                out.append("HTTP ").append(step.status()).append(' ').append(code(shorten(step.responseBody())));
+            }
+            out.append(" |\n");
+            for (StepChecker.Check check : step.failedChecks()) {
+                out.append("| Karşılanmayan beklenti | ").append(cell(check.name() + " — beklenen: " + check.expected()
+                        + "; gerçekleşen: " + check.actual())).append(" |\n");
+            }
+        }
+        if (!result.errorLogs().isEmpty()) {
+            out.append("| Logdaki hata | ").append(result.errorLogs().size()).append(" kayıt; ilki: ")
+                    .append(cell(shorten(result.errorLogs().getFirst().message()))).append(" |\n");
+        }
+        if (diagnosis != null) {
+            row(out, "Olası neden (model)", diagnosis.cause());
+            row(out, "Kanıt (model)", diagnosis.evidence());
+            row(out, "Dayanılan gereksinim", diagnosis.requirementQuote());
+            row(out, "Öneri (model)", diagnosis.suggestion());
+            row(out, "Kodun notu", diagnosis.note());
+        }
+        out.append('\n');
+        if (!result.logs().isEmpty()) {
+            out.append("<details>\n<summary>Senaryo sırasındaki uygulama logları</summary>\n\n```text\n")
+                    .append(FailureAnalyzer.logExcerpt(result.logs()).replace("```", "~~~"))
+                    .append("```\n\n</details>\n\n");
+        }
+    }
+
+    private static void row(StringBuilder out, String name, String value) {
+        if (value != null && !value.isBlank()) {
+            out.append("| ").append(name).append(" | ").append(cell(value)).append(" |\n");
+        }
+    }
+
     private static void gaps(StringBuilder out, GapAnalysis analysis) {
-        out.append("### 2. Eksik test analizi\n\n");
+        out.append("### 3. Eksik test analizi\n\n");
         if (analysis == null) {
             out.append("Bu adım tamamlanamadı.\n\n");
             return;
@@ -267,7 +386,7 @@ public final class AgentReport {
     }
 
     private static void calls(StringBuilder out, List<RecordingLlmClient.Call> calls) {
-        out.append("### 3. Dil modeli çağrıları\n\n");
+        out.append("### 4. Dil modeli çağrıları\n\n");
         if (calls.isEmpty()) {
             out.append("Model çağrılmadı.\n");
             return;

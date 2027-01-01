@@ -5,9 +5,16 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
+import com.ilanguard.aiagent.execution.Diagnosis;
+import com.ilanguard.aiagent.execution.LogEvent;
+import com.ilanguard.aiagent.execution.ScenarioResult;
+import com.ilanguard.aiagent.execution.ScenarioRun;
+import com.ilanguard.aiagent.execution.StepChecker;
+import com.ilanguard.aiagent.execution.StepResult;
 import com.ilanguard.aiagent.gaps.GapAnalysis;
 import com.ilanguard.aiagent.gaps.GapAnalysis.Coverage;
 import com.ilanguard.aiagent.gaps.GapAnalysis.ConditionCoverage;
@@ -77,7 +84,7 @@ class AgentReportTest {
                 new RecordingLlmClient.Call("senaryo-uretimi", "gemini-3.8-flash", 4300, 7200, 1300, 50_600),
                 new RecordingLlmClient.Call("eksik-test-analizi", "gemini-3.8-flash", 41_000, 3000, 2000, 30_400));
 
-        String report = AgentReport.markdown(REQUIREMENTS, inventory, scenarios, gaps, calls, List.of());
+        String report = AgentReport.markdown(REQUIREMENTS, inventory, scenarios, null, gaps, calls, List.of());
 
         assertThat(report.indexOf("| Yüksek | K3.2-3")).isLessThan(report.indexOf("| Düşük | K3.2-2"));
         assertThat(report)
@@ -87,7 +94,7 @@ class AgentReportTest {
                 .contains("| İncelenen mevcut test yöntemi | 1 (1 birim, 0 entegrasyon, 0 uçtan uca) |")
                 .contains("| Gereksinim kapsamı | 1 tam, 1 kısmi, 0 yok — 4 test koşulunun 2 tanesini sınayan mevcut test gösterildi |")
                 .contains("| Mevcut testlerde eksik kalan test durumu | 2 |")
-                .contains("| Dil modeli | gemini-3.8-flash — 2 çağrı, 81 sn |")
+                .contains("| Dil modeli | gemini-3.8-flash — 2 çağrı, bekleme ve yeniden denemelerle 81 sn |")
                 .contains("| K3.2 | 2 | 1 | Sınır değer |")
                 .contains("- fiyat &lt; %65 → şüpheli")
                 .contains("| **S-K3.2-01** Sınırın altındaki fiyat | Sınır değer | 1. <code>POST /api/listings</code> "
@@ -110,7 +117,7 @@ class AgentReportTest {
                 List.of(covered("W1-1", "betik çalışmaz", "FiyatTest#classifiesLowerBoundary")), List.of(), List.of())),
                 List.of(), List.of(), 0);
 
-        String report = AgentReport.markdown(REQUIREMENTS, inventory, null, gaps, List.of(), List.of());
+        String report = AgentReport.markdown(REQUIREMENTS, inventory, null, null, gaps, List.of(), List.of());
 
         assertThat(report)
                 .contains("Test koşullarının tümü için onu sınayan bir test gösterildi; eksik test durumu bulunmadı.")
@@ -132,7 +139,7 @@ class AgentReportTest {
                                 List.of(), List.of("<script>alert(1)</script>"))))),
                 List.of(), List.of(), 0);
 
-        String report = AgentReport.markdown(REQUIREMENTS, inventory, scenarios, null, List.of(), List.of());
+        String report = AgentReport.markdown(REQUIREMENTS, inventory, scenarios, null, null, List.of(), List.of());
 
         assertThat(report)
                 .doesNotContain("<script>")
@@ -147,7 +154,7 @@ class AgentReportTest {
         List<RecordingLlmClient.Call> calls =
                 List.of(new RecordingLlmClient.Call("senaryo-uretimi", null, 0, 0, 0, 12_000));
 
-        String report = AgentReport.markdown(REQUIREMENTS, inventory, null, null, calls,
+        String report = AgentReport.markdown(REQUIREMENTS, inventory, null, null, null, calls,
                 List.of("Senaryo üretimi: Dil modelinden yanıt alınamadı\n - model-a, deneme 1: HTTP 503"));
 
         assertThat(report)
@@ -155,10 +162,64 @@ class AgentReportTest {
                 .contains("- Senaryo üretimi: Dil modelinden yanıt alınamadı\n   - model-a, deneme 1: HTTP 503")
                 .contains("| Üretilen senaryo | üretilemedi |")
                 .contains("| Gereksinim kapsamı | değerlendirilemedi |")
-                .contains("| Dil modeli | yanıt alınamadı — 1 çağrı, 12 sn |")
+                .contains("| Dil modeli | yanıt alınamadı — 1 çağrı, bekleme ve yeniden denemelerle 12 sn |")
+                .contains("| Çalıştırılan senaryo | çalıştırılamadı |")
+                .contains("### 2. Senaryoların çalıştırılması\n\nBu adım tamamlanamadı.")
                 .contains("### 1. Gereksinim analizi ve üretilen senaryolar\n\nBu adım tamamlanamadı.")
-                .contains("### 2. Eksik test analizi\n\nBu adım tamamlanamadı.")
+                .contains("### 3. Eksik test analizi\n\nBu adım tamamlanamadı.")
                 .contains("| 1 | senaryo-uretimi | ❌ yanıt alınamadı | 12.0 sn | 0 | 0 | 0 |");
+    }
+
+    @Test
+    @DisplayName("Çalıştırma sonuçları: sayılar, geçemeyen senaryonun ayrıntısı, modelin değerlendirmesi ve loglar")
+    void executionResultsAreReportedWithDiagnosisAndLogs() {
+        ScenarioStep submit = step("POST", "/api/listings", "{\"price\": 689000}", 201, null, List.of(), List.of());
+        Scenario passing = new Scenario("S-D3-01", "W1", "Temiz ilan onaylanır", "EQUIVALENCE", List.of(submit));
+        Scenario defect = new Scenario("S-K3.2-01", "K3.2", "Sınırdaki fiyat | normal", "BOUNDARY", List.of(submit, submit));
+        Scenario wrongExpectation = new Scenario("S-K3.2-02", "K3.2", "Yanlış beklenti", "BOUNDARY", List.of(submit));
+        LogEvent error = new LogEvent(Instant.parse("2027-01-01T10:00:00Z"), "ERROR", "o.a.c.Servlet",
+                "Servlet.service() threw exception",
+                "java.lang.ArithmeticException: / by zero\n    at com.ilanguard.rules.PriceAnomalyDetector.evaluate(PriceAnomalyDetector.java:31)");
+        ScenarioRun run = new ScenarioRun(List.of(
+                new ScenarioResult(passing, List.of(executed(submit, 201, "{\"status\": \"APPROVED\"}")), List.of(), 40),
+                new ScenarioResult(defect, List.of(executed(submit, 500, "{\"status\": 500}")), List.of(error), 55),
+                new ScenarioResult(wrongExpectation, List.of(executed(submit, 400, "{\"error\": \"VALIDATION_FAILED\"}")),
+                        List.of(), 12)),
+                Map.of("S-K3.2-01", new Diagnosis(Diagnosis.Verdict.APPLICATION_DEFECT,
+                                "PriceAnomalyDetector 31. satırda sıfıra bölüyor.", "java.lang.ArithmeticException: / by zero",
+                                null, "Referans fiyat sıfırsa kuralı atlayın.", null),
+                        "S-K3.2-02", new Diagnosis(Diagnosis.Verdict.SCENARIO_ERROR, "Beklenti yanlış.", "HTTP 400",
+                                "Fiyat sayı olmalıdır", "Senaryoyu düzeltin.", null)));
+
+        String report = AgentReport.markdown(REQUIREMENTS, inventory, null, run, null, List.of(),
+                List.of("Senaryo çalıştırma: 1 senaryo başarısız"));
+
+        assertThat(report)
+                .contains("| Çalıştırılan senaryo | 3 — 1 geçti, 1 uygulama hatası, 0 belirsiz, 1 senaryo hatası |")
+                .contains("| ✅ Geçti | 1 | – |")
+                .contains("| ❌ Uygulama hatası | 1 | Aşamayı başarısız kılar |")
+                .contains("| ⚠️ Senaryo hatası | 1 | Aşamayı başarısız kılmaz")
+                .contains("**❌ S-K3.2-01 — Sınırdaki fiyat | normal** · gereksinim K3.2 · Uygulama hatası")
+                .contains("| Başarısız adım | 1. <code>POST /api/listings</code> <code>{\"price\": 689000}</code> |")
+                .contains("| Beklenen | HTTP 201 |")
+                .contains("| Gerçekleşen | HTTP 500 <code>{\"status\": 500}</code> |")
+                .contains("| Karşılanmayan beklenti | sunucu hatası yok — beklenen: 5xx dışında bir durum kodu; gerçekleşen: HTTP 500 |")
+                .contains("| Logdaki hata | 1 kayıt; ilki: Servlet.service() threw exception |")
+                .contains("| Olası neden (model) | PriceAnomalyDetector 31. satırda sıfıra bölüyor. |")
+                .contains("| Öneri (model) | Referans fiyat sıfırsa kuralı atlayın. |")
+                .contains("```text\n2027-01-01T10:00:00Z ERROR o.a.c.Servlet - Servlet.service() threw exception\n"
+                        + "java.lang.ArithmeticException: / by zero\n"
+                        + "    at com.ilanguard.rules.PriceAnomalyDetector.evaluate(PriceAnomalyDetector.java:31)\n```")
+                .contains("**⚠️ S-K3.2-02 — Yanlış beklenti** · gereksinim K3.2 · Senaryo hatası")
+                .contains("| Dayanılan gereksinim | Fiyat sayı olmalıdır |")
+                .contains("| **S-D3-01** Temiz ilan onaylanır | W1 | ✅ Geçti | 1 / 1 | 40 ms |")
+                .contains("| **S-K3.2-01** Sınırdaki fiyat \\| normal | K3.2 | ❌ Uygulama hatası | 1 / 2 | 55 ms |");
+        assertThat(report.indexOf("### 1.")).isLessThan(report.indexOf("### 2. Senaryoların çalıştırılması"));
+        assertThat(report.indexOf("### 2.")).isLessThan(report.indexOf("### 3. Eksik test analizi"));
+    }
+
+    private static StepResult executed(ScenarioStep step, int status, String body) {
+        return new StepResult(step, step.path(), status, body, 10, StepChecker.check(step, status, body), null);
     }
 
     private static ConditionCoverage covered(String id, String text, String reference) {

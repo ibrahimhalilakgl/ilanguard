@@ -15,7 +15,10 @@ import java.util.List;
  */
 public final class RecordingLlmClient implements LlmClient {
 
-    /** Tek bir model çağrısının özeti; {@code model} başarısız çağrıda {@code null}. */
+    /**
+     * Tek bir model çağrısının özeti; {@code model} başarısız çağrıda {@code null}. Süre, yanıt veren isteğin
+     * değil çağrının tamamının süresidir: yeniden denemeler, beklemeler ve yedek modele geçiş dahildir.
+     */
     public record Call(String label, String model, int promptTokens, int outputTokens, int thinkingTokens,
                        long durationMs) {
 
@@ -42,7 +45,7 @@ public final class RecordingLlmClient implements LlmClient {
         try {
             LlmReply reply = delegate.generate(request);
             calls.add(new Call(request.label(), reply.model(), reply.promptTokens(), reply.outputTokens(),
-                    reply.thinkingTokens(), reply.durationMs()));
+                    reply.thinkingTokens(), (System.nanoTime() - started) / 1_000_000));
             write(prefix + "-yanit.json", reply.text());
             return reply;
         } catch (LlmException e) {
