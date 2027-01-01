@@ -40,7 +40,7 @@ flowchart LR
 | 2 | Unit Test | JUnit + Mockito, JaCoCo | ✅ Çalışıyor |
 | 3 | Integration Test | Spring Boot Test + Testcontainers (PostgreSQL) | ✅ Çalışıyor |
 | 4 | E2E Test | Selenium + headless Chrome | ✅ Çalışıyor |
-| 5 | AI Agent Test | Gemini API kullanan test ajanı | ✅ Senaryo üretimi ve eksik test analizi · ⏳ senaryoların çalıştırılması |
+| 5 | AI Agent Test | Gemini API kullanan test ajanı | ✅ Çalışıyor |
 | 6 | Deploy | Docker, GitHub Container Registry, Render | ✅ Çalışıyor |
 
 Her test aşamasının sonuçları koşunun özet sayfasında tablo olarak, ayrıntılı raporlar da artifact olarak yayımlanır. Unit Test aşamasında ayrıca bir kalite kapısı vardır: iş kuralları paketinin satır kapsamı %90'ın altına düşerse aşama başarısız olur.
@@ -65,14 +65,27 @@ Ayrıntılar, tasarım kararları ve kurulum adımları: [`docs/deploy.md`](docs
 
 ## Yapay zekâ test ajanı
 
-AI Agent Test aşamasında bir dil modeli (Google Gemini) iki iş yapar:
+AI Agent Test aşamasında bir dil modeli (Google Gemini) kullanan ajan şunları yapar:
 
-- **Gereksinim analizi ve senaryo üretimi:** [`docs/gereksinimler.md`](docs/gereksinimler.md) içindeki her kural için test koşullarını (sınır değerleri, eşdeğerlik sınıfları) çıkarır ve REST API üzerinden çalıştırılabilir senaryolara dönüştürür.
-- **Eksik test analizi:** çıkardığı her test koşulunu mevcut testlerin kaynak koduyla karşılaştırır; koşulu sınayan testi gösterir ya da sınanmadığını gerekçesiyle bildirir.
+| Adım | Ne yapar |
+|---|---|
+| Gereksinim analizi | [`docs/gereksinimler.md`](docs/gereksinimler.md) içindeki her kural için test koşullarını (sınır değerleri, eşdeğerlik sınıfları) çıkarır. |
+| Senaryo üretimi | Koşulları REST API ve web sayfaları üzerinden çalıştırılabilir senaryolara dönüştürür. |
+| Senaryoları çalıştırma | Her senaryoyu, gerçek PostgreSQL ile ayağa kaldırılan uygulamaya gerçek HTTP istekleriyle uygular. |
+| Beklenmeyen davranış tespiti | Yanıtı beklentiyle karşılaştırır; ayrıca `5xx` yanıtlarını ve uygulama logundaki hataları arar. |
+| Hata analizi | Geçemeyen senaryoda isteği, yanıtı ve o sırada yazılan uygulama loglarını inceleyip olası nedeni bildirir. |
+| Eksik test analizi | Her test koşulu için mevcut testlerin kaynak kodunda onu sınayan testi gösterir ya da sınanmadığını bildirir. |
+| Raporlama | Sonuçlar koşunun özet sayfasında; her senaryo test raporunda ayrı bir satır. |
 
-Modelin çıktısına körü körüne güvenilmez. Her senaryo kodla denetlenir (kural kimliği, bulgu kodları ve hata kodları dokümanda tanımlı mı, istek izin verilen adrese mi gidiyor); geçemeyen senaryo nedeniyle birlikte modele geri gönderilip düzelttirilir. Model bir koşulun sınandığını söylüyorsa depoda gerçekten bulunan bir testi göstermek zorundadır; gösteremezse koşul kapsanmamış sayılır. Kapsam oranını da model değil kod hesaplar.
+Modelin çıktısına körü körüne güvenilmez:
 
-Ajanın raporu her koşunun özet sayfasında görünür; senaryolar, analiz sonuçları ve modelle yapılan konuşmaların tamamı `ai-agent-raporu` artifact'indedir.
+- Üretilen her senaryo kodla denetlenir (kural kimliği, bulgu kodları ve hata kodları dokümanda tanımlı mı, istek izin verilen adrese mi gidiyor); geçemeyen senaryo nedeniyle birlikte modele geri gönderilip düzelttirilir.
+- Bir senaryonun geçip geçmediğine model değil kod karar verir.
+- `5xx` yanıtı ya da logdaki hata kesin bulgudur; model aksini söylese de aşama başarısız olur.
+- Senaryoların beklentilerini de model ürettiği için bir uyuşmazlık senaryonun hatası olabilir. Model bunu öne sürüyorsa dayandığı cümleyi gereksinim dokümanından aynen göstermek zorundadır; gösteremezse aşama başarısız olur.
+- Model bir test koşulunun sınandığını söylüyorsa depoda gerçekten bulunan bir testi göstermek zorundadır; kapsam oranını kod hesaplar.
+
+Senaryolar, çalıştırma sonuçları ve modelle yapılan konuşmaların tamamı `ai-agent-raporu` artifact'indedir.
 
 Ayrıntılar: [`docs/ai-ajan.md`](docs/ai-ajan.md)
 
@@ -143,7 +156,7 @@ mvn spring-boot:test-run                 # uygulama: http://localhost:8080 (Dock
 mvn test                                 # birim testleri
 mvn verify -DskipUnitTests=true          # entegrasyon testleri (Docker gerekir)
 mvn verify -DskipUnitTests=true -Pe2e    # Selenium E2E testleri (Docker ve Chrome gerekir)
-mvn verify -DskipUnitTests=true -Pai-agent   # yapay zekâ test ajanı (GEMINI_API_KEY ortam değişkeni gerekir)
+mvn verify -DskipUnitTests=true -Pai-agent   # yapay zekâ test ajanı (Docker ve GEMINI_API_KEY ortam değişkeni gerekir)
 ```
 
 E2E testlerini tarayıcıyı görerek izlemek için komuta `-Dselenium.headless=false` eklenir.
@@ -167,7 +180,7 @@ bash scripts/imaj-testi.sh ilanguard:deneme deneme    # imajı PostgreSQL ile ç
 - [x] **6. Selenium E2E senaryoları** — ilan oluşturma, anomali uyarısı, admin onayı
 - [x] **7. Docker ve deploy** — imaj oluşturma, bulut ortamına dağıtım, deploy sonrası doğrulama
 - [x] **8. AI test ajanı I** — gereksinim analizi, test senaryosu üretimi, eksik test analizi
-- [ ] **9. AI test ajanı II** — senaryoları çalıştırma, hata tespiti, log analizi, rapor
+- [x] **9. AI test ajanı II** — senaryoları çalıştırma, hata tespiti, log analizi, rapor
 - [ ] **10. Kapanış** — hata durumunda pipeline'ın durduğunun gösterimi, dokümantasyon
 
 ## Teknolojiler

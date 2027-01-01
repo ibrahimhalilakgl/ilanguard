@@ -144,9 +144,11 @@ jobs:
           path: target/failsafe-reports/
           if-no-files-found: ignore
 
-  # Yapay zekâ test ajanı gereksinim dokümanını dil modeline analiz ettirir, her gereksinim için test senaryosu
-  # üretir ve mevcut testlerde eksik kalan durumları belirler. Modelin çıktısı kodla denetlenir.
-  # Modele ulaşılamazsa ya da bir gereksinim için geçerli senaryo üretilemezse aşama başarısız olur.
+  # Yapay zekâ test ajanı gereksinim dokümanını dil modeline analiz ettirip her gereksinim için test senaryosu
+  # üretir, senaryoları gerçek veritabanıyla çalışan uygulamaya karşı çalıştırır, geçemeyenleri uygulama
+  # loglarıyla birlikte modele inceletir ve mevcut testlerde eksik kalan durumları belirler.
+  # Aşama; modele ulaşılamazsa, bir gereksinim için geçerli senaryo üretilemezse ya da bir senaryo uygulamada
+  # hata ortaya çıkarırsa (5xx yanıtı, logda hata, gereksinime aykırı davranış) başarısız olur.
   ai-agent-test:
     name: 5 · AI Agent Test
     needs: e2e-test
@@ -166,7 +168,7 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: mvn -B -ntp verify -DskipUnitTests=true -Pai-agent
-      # Ajanın raporu (üretilen senaryolar, eksik test analizi, model çağrıları) koşunun özet sayfasına eklenir.
+      # Ajanın raporu (üretilen senaryolar, çalıştırma sonuçları, hata analizi, eksik testler) özet sayfasına eklenir.
       - name: Ajan raporu
         if: always()
         run: |
