@@ -246,6 +246,9 @@ public final class GapAnalyzer {
                 - Herhangi bir katmandaki test koşulu kapsar; aynı koşulun her katmanda yinelenmesi gerekmez.
                 - Koşulun belirttiği değer ya da durum testte gerçekten geçmelidir. Benzer ama farklı bir değeri \
                 sınayan test koşulu kapsamaz (ör. koşul "tam sınır değeri" diyorsa testte tam o değer olmalı).
+                - Birim testleri "içinde bulunulan yıl" olarak sabit bir yıl kullanabilir. Yıla bağlı sınırları \
+                (model yılı üst sınırı, araç yaşı) testin kullandığı yıla göre değerlendir; koşuldaki somut yıl \
+                testtekinden farklı diye koşulu kapsanmamış sayma.
                 - Listedeki her koşul için tam bir kayıt döndür; koşul atlama, listede olmayan koşul ekleme.
 
                 # Test koşulları
