@@ -299,6 +299,40 @@ class ListingApiIT extends IntegrationTestBase {
     }
 
     @ParameterizedTest(name = "{0}")
+    @MethodSource("numbersWrittenAsText")
+    @DisplayName("G3–G4: Sayı olarak okunabilen metin sayı kabul edilir ve ilan kaydedilir")
+    void numericTextIsAcceptedAsNumber(String description, String body) {
+        ApiReply reply = ApiReply.of(postJson("/api/listings", body));
+
+        assertThat(reply.status()).isEqualTo(201);
+        assertThat(reply.<Integer>read("$.modelYear")).isEqualTo(2022);
+        assertThat(reply.<Integer>read("$.mileageKm")).isEqualTo(60_000);
+        assertThat(reply.listingStatus()).isEqualTo("APPROVED");
+    }
+
+    static Stream<Arguments> numbersWrittenAsText() {
+        return Stream.of(
+                Arguments.of("model yılı \"2022\"", rawListing("\"modelYear\": \"2022\", \"mileageKm\": 60000")),
+                Arguments.of("kilometre \"60000\"", rawListing("\"modelYear\": 2022, \"mileageKm\": \"60000\"")),
+                Arguments.of("fiyat \"1060000\"",
+                        rawListing("\"modelYear\": 2022, \"mileageKm\": 60000, \"price\": \"1060000\"")));
+    }
+
+    @ParameterizedTest(name = "fiyat = {0}")
+    @ValueSource(strings = {"\"ucuz\"", "true"})
+    @DisplayName("G4: Sayıya çevrilemeyen fiyat 400 MALFORMED_REQUEST döner ve ilan kaydedilmez")
+    void priceThatIsNotANumberIsRejected(String price) {
+        long before = listings.count();
+
+        ApiReply reply = ApiReply.of(postJson("/api/listings",
+                rawListing("\"modelYear\": 2022, \"mileageKm\": 60000, \"price\": " + price)));
+
+        assertThat(reply.status()).isEqualTo(400);
+        assertThat(reply.error()).isEqualTo("MALFORMED_REQUEST");
+        assertThat(listings.count()).isEqualTo(before);
+    }
+
+    @ParameterizedTest(name = "{0}")
     @MethodSource("controlCharacters")
     @DisplayName("G5: Kontrol karakteri içeren metin 400 döner")
     void controlCharactersAreRejected(String description, String title) {

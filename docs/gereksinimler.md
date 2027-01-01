@@ -87,6 +87,8 @@ Aşağıdaki koşullar **biçimseldir**: sağlanmazsa ilan hiç kaydedilmez ve g
 
 Negatif fiyat, aralık dışı model yılı ya da biçimi bozuk yetki belgesi kodu biçimsel hata **değildir**: ilan kaydedilir ve K1–K2 kurallarına göre reddedilir.
 
+Değerler alanın türüne çevrilerek okunur: sayı olarak okunabilen metin (ör. `"2022"`, `"1060000"`) sayı kabul edilir. Sayıya çevrilemeyen değer (ör. `"ucuz"`, `true`) ve tam sayı alanındaki kesirli değer biçimsel hatadır.
+
 ## 7. REST API
 
 İstek ve yanıt gövdeleri JSON'dır.
@@ -120,8 +122,8 @@ Hata yanıtları `{"error": "...", "message": "...", "fields": {...}}` biçimind
 
 | Durum kodu | `error` | Ne zaman |
 |---|---|---|
-| `400` | `VALIDATION_FAILED` | G1–G5 ihlali. `fields` içinde alan adına göre mesajlar bulunur. |
-| `400` | `MALFORMED_REQUEST` | Gövde geçerli JSON değil ya da bir alanın türü yanlış. |
+| `400` | `VALIDATION_FAILED` | Türü doğru ama kurala uymayan değer: G1, G2, G4'teki hane sınırı ve G5 ihlali. `fields` içinde alan adına göre mesajlar bulunur. |
+| `400` | `MALFORMED_REQUEST` | Gövde geçerli JSON değil ya da bir değer alanın türüne çevrilemiyor: sayıya çevrilemeyen değer (G4), tam sayı alanında kesirli değer (G3). |
 | `400` | `INVALID_PARAMETER` | Yol ya da sorgu parametresi geçersiz (ör. sayı olmayan kimlik, bilinmeyen `status`). |
 | `404` | `LISTING_NOT_FOUND` | İstenen ilan yok. |
 | `409` | `LISTING_NOT_REVIEWABLE` | Onay beklemeyen ilan için karar verilmeye çalışıldı (A2). |
