@@ -92,6 +92,9 @@ public final class ScenarioValidator {
             if (!createsListing && step.body() != null && !step.body().isBlank()) {
                 problems.add(at + "body yalnızca POST /api/listings adımında kullanılabilir");
             }
+            for (String problem : BodyTemplate.problems(step.body())) {
+                problems.add(at + problem);
+            }
             if (step.saveId() && !createsListing) {
                 problems.add(at + "saveId yalnızca POST /api/listings adımında true olabilir");
             }

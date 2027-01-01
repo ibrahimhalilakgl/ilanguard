@@ -220,7 +220,10 @@ public final class ScenarioGenerator {
                 `/api/reference-prices`, `/listings`, `/listings/new`, `/listings/{id}`, `/admin`. \
                 `/api` ile başlamayan adresler HTML sayfası döner.
                 - `body`: yalnızca `POST /api/listings` için, gönderilecek gövdenin metni. Eksik alan, yanlış tür \
-                ya da bozuk JSON sınamak için gövdeyi göndermek istediğin hâliyle yaz. Diğer isteklerde `null`.
+                ya da bozuk JSON sınamak için gövdeyi göndermek istediğin hâliyle yaz. Diğer isteklerde `null`. \
+                Belirli uzunlukta metin gerekiyorsa karakterleri elle yazma, sayma hatası yaparsın: gövdede \
+                `{repeat:A:120}` yazarsan gönderilmeden önce 120 tane `A` ile değiştirilir. Uzunluk sınırlarını \
+                (G2) ve çok uzun girdileri bu kalıpla sına.
                 - `saveId`: `POST /api/listings` adımında `true` ise yanıttaki ilan kimliği saklanır ve sonraki \
                 adımların `path` alanındaki `{id}` yerine konur. Başka yer tutucu yoktur. Var olmayan bir ilan \
                 için `999999999` gibi sabit bir kimlik yaz.
@@ -232,7 +235,10 @@ public final class ScenarioGenerator {
                 gereken kodlar. Yalnızca emin olduğun kodları yaz.
                 - `expectedError`: hata yanıtındaki beklenen `error` değeri; hata beklenmiyorsa `null`.
                 - `bodyContains` / `bodyNotContains`: yanıt gövdesinde (JSON ya da HTML metni) aynen geçmesi / \
-                geçmemesi gereken metinler. Web sayfalarını (W1, W2) sınamak için kullan.
+                geçmemesi gereken metinler. Web sayfalarını (W1, W2) sınamak için kullan. HTML sayfalarında özel \
+                karakterlerin nasıl yazılacağı (ör. tırnak işaretleri) dokümanda tanımlı değildir; bir metnin \
+                HTML olarak yorumlanmadığını sınamak için `bodyNotContains` ile ham etiketi ara, kaçışlı yazımın \
+                tamamını `bodyContains` ile bekleme.
 
                 Tüm kurallardan geçen ilan gövdesi (bunu temel al, yalnızca sınadığın alanı değiştir):
 

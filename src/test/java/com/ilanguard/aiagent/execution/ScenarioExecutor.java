@@ -10,6 +10,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.ilanguard.aiagent.scenario.BodyTemplate;
 import com.ilanguard.aiagent.scenario.Scenario;
 import com.ilanguard.aiagent.scenario.ScenarioStep;
 import com.ilanguard.aiagent.scenario.ScenarioValidator;
@@ -99,7 +100,10 @@ public final class ScenarioExecutor {
         }
     }
 
-    /** API adresleri JSON, diğerleri tarayıcı gibi HTML ister; gövde yalnızca ilan gönderme adımında bulunur. */
+    /**
+     * API adresleri JSON, diğerleri tarayıcı gibi HTML ister; gövde yalnızca ilan gönderme adımında bulunur.
+     * Gövdedeki {@code {repeat:X:N}} kalıpları gönderilmeden önce açılır.
+     */
     private HttpRequest request(ScenarioStep step, String path) {
         HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create(baseUrl + path))
                 .timeout(REQUEST_TIMEOUT)
@@ -109,7 +113,8 @@ public final class ScenarioExecutor {
         }
         if (ScenarioValidator.CREATE_LISTING_PATH.equals(step.path()) && step.body() != null) {
             return builder.header("Content-Type", "application/json")
-                    .POST(HttpRequest.BodyPublishers.ofString(step.body(), StandardCharsets.UTF_8)).build();
+                    .POST(HttpRequest.BodyPublishers.ofString(BodyTemplate.expand(step.body()), StandardCharsets.UTF_8))
+                    .build();
         }
         return builder.POST(HttpRequest.BodyPublishers.noBody()).build();
     }

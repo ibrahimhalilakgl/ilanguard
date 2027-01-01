@@ -237,7 +237,9 @@ public final class FailureAnalyzer {
                 - `suggestion`: ne düzeltilmeli (uygulamada ya da senaryoda), bir cümle.
 
                 Senaryoların beklentileri gereksinim dokümanından otomatik üretildi ve yanlış olabilir. \
-                Uygulama `5xx` yanıtı döndüyse ya da logunda hata kaydı varsa bu her zaman uygulama hatasıdır.
+                Uygulama `5xx` yanıtı döndüyse ya da logunda hata kaydı varsa bu her zaman uygulama hatasıdır. \
+                İstek gövdesindeki `{repeat:X:N}`, gönderilirken `X` karakterinin `N` kez yinelenmesiyle \
+                değiştirilmiş demektir.
 
                 # Başarısız senaryolar
                 %s
@@ -271,7 +273,7 @@ public final class FailureAnalyzer {
     }
 
     /** Hata ve uyarı kayıtları her zaman, bilgi kayıtlarından yalnızca sonuncular verilir. */
-    static String logExcerpt(List<LogEvent> logs) {
+    public static String logExcerpt(List<LogEvent> logs) {
         if (logs.isEmpty()) {
             return "(log kaydı yok)\n";
         }

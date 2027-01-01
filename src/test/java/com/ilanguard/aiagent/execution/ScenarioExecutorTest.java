@@ -184,6 +184,19 @@ class ScenarioExecutorTest {
     }
 
     @Test
+    @DisplayName("Gövdedeki yineleme kalıbı gönderilmeden önce açılır")
+    void expandsRepeatPlaceholdersBeforeSending() {
+        responses.add(ok(400, "{\"error\": \"VALIDATION_FAILED\"}"));
+
+        ScenarioResult result = executor.execute(
+                scenario(post("/api/listings", "{\"title\": \"{repeat:A:121}\"}", false, 400, null)));
+
+        assertThat(result.passed()).isTrue();
+        assertThat(requests.getFirst().body()).isEqualTo("{\"title\": \"" + "A".repeat(121) + "\"}");
+        assertThat(result.steps().getFirst().step().body()).isEqualTo("{\"title\": \"{repeat:A:121}\"}");
+    }
+
+    @Test
     @DisplayName("Uygulamaya ulaşılamazsa senaryo hata fırlatmaz; nedeniyle birlikte başarısız olur")
     void unreachableApplicationFailsTheScenario() {
         server.stop(0);

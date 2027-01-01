@@ -162,6 +162,19 @@ class ScenarioValidatorTest {
     }
 
     @Test
+    @DisplayName("Gövdedeki yineleme kalıbı kabul edilir; hatalı kalıp senaryoyu reddettirir")
+    void repeatPlaceholdersInTheBodyAreValidated() {
+        ObjectNode valid = validScenario();
+        ((ObjectNode) valid.path("steps").path(0)).put("body", "{\"title\": \"{repeat:A:120}\"}");
+        ObjectNode invalid = validScenario();
+        ((ObjectNode) invalid.path("steps").path(0)).put("body", "{\"title\": \"{repeat:AB:120}\"}");
+
+        assertThat(validator.problems(valid)).isEmpty();
+        assertThat(validator.problems(invalid)).singleElement().asString()
+                .startsWith("adım 1: geçersiz yineleme kalıbı {repeat:AB:120}");
+    }
+
+    @Test
     @DisplayName("Adım sayısı sınırlıdır")
     void limitsTheNumberOfSteps() {
         ObjectNode scenario = validScenario();
