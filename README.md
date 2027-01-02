@@ -8,6 +8,27 @@
 
 **Canlı ortam:** <https://ilanguard.onrender.com> — `main` dalındaki her başarılı pipeline koşusunun sonunda güncellenir. Ücretsiz planda çalıştığı için bir süre istek almadıysa ilk açılış bir dakika kadar sürebilir.
 
+## Ödev şartları ve karşılıkları
+
+| Ödev şartı | Projedeki karşılığı |
+|---|---|
+| Java tabanlı web uygulaması | Spring Boot, Thymeleaf, PostgreSQL ([`src/main`](src/main)) |
+| Pipeline sırası: Code Commit → Unit Test → Integration Test → E2E Test → AI Agent Test → Deploy | GitHub Actions: [`ci-cd.yml`](.github/workflows/ci-cd.yml); testlerden önce bir derleme aşaması vardır |
+| Bir aşama başarısız olursa pipeline durur, deploy yapılmaz, hata raporlanır | Aşamalar birbirine bağlıdır; her koşunun sonunda "Pipeline Raporu" hangi aşamada durulduğunu yazar. Kurallar ve dört test aşamasının her biri için kırmızı koşu kanıtı: [`docs/pipeline-kurallari.md`](docs/pipeline-kurallari.md) |
+| Unit Test: JUnit ile birim testleri, başarılı/başarısız raporlama | `*Test` sınıfları; her koşuda "Unit Test Raporu"; iş kuralları için %90 kapsam kapısı |
+| Integration Test: katmanlar arası etkileşim, veritabanı ve servis entegrasyonu, API çağrıları | `*IT` sınıfları: gerçek HTTP isteği → servis → gerçek PostgreSQL (Testcontainers) |
+| E2E Test: Selenium ile tarayıcı otomasyonu, kullanıcı senaryoları | `*E2E` sınıfları: headless Chrome, sayfa nesneleri, hata anında ekran görüntüsü |
+| AI Agent: gereksinimleri analiz edip test senaryosu üretme | [`ScenarioGenerator`](src/test/java/com/ilanguard/aiagent/scenario/ScenarioGenerator.java) |
+| AI Agent: mevcut testlerde eksik kalan test durumlarını belirleme | [`GapAnalyzer`](src/test/java/com/ilanguard/aiagent/gaps/GapAnalyzer.java) |
+| AI Agent: senaryoları uygulama üzerinde çalıştırma | [`ScenarioExecutor`](src/test/java/com/ilanguard/aiagent/execution/ScenarioExecutor.java) |
+| AI Agent: beklenmeyen davranışları tespit etme | [`StepChecker`](src/test/java/com/ilanguard/aiagent/execution/StepChecker.java): beklenti uyuşmazlığı, `5xx` yanıtı, logda hata |
+| AI Agent: test sonuçlarını anlamlı şekilde raporlama | [`AgentReport`](src/test/java/com/ilanguard/aiagent/report/AgentReport.java): koşunun özet sayfası ve `ai-agent-raporu` artifact'i |
+| AI Agent: hata durumunda logları inceleyip olası nedenleri değerlendirme | [`LogCapture`](src/test/java/com/ilanguard/aiagent/execution/LogCapture.java) ve [`FailureAnalyzer`](src/test/java/com/ilanguard/aiagent/execution/FailureAnalyzer.java) |
+| Ücretsiz LLM servisi | Google Gemini API, ücretsiz katman |
+| Deploy: otomatik build ve paketleme | Docker imajı ([`Dockerfile`](Dockerfile)), GitHub Container Registry |
+| Deploy: test/canlı ortama dağıtım | Render: <https://ilanguard.onrender.com> |
+| Deploy sonrası sistemin çalıştığının doğrulanması | [`scripts/dogrula.sh`](scripts/dogrula.sh): yayındaki commit, sağlık, arayüz ve veri denetimi |
+
 ## İş kuralları
 
 | Kural | Davranış |
@@ -44,6 +65,10 @@ flowchart LR
 | 6 | Deploy | Docker, GitHub Container Registry, Render | ✅ Çalışıyor |
 
 Her test aşamasının sonuçları koşunun özet sayfasında tablo olarak, ayrıntılı raporlar da artifact olarak yayımlanır. Unit Test aşamasında ayrıca bir kalite kapısı vardır: iş kuralları paketinin satır kapsamı %90'ın altına düşerse aşama başarısız olur.
+
+Her koşunun sonunda, başarılı da olsa başarısız da olsa, bir **Pipeline Raporu** yazılır: aşamaların sonucu, pipeline durduysa hangi aşamada durduğu ve deploy yapılıp yapılmadığı.
+
+Pipeline'ın durduğu, dört test aşamasının her biri için bilerek hata konmuş ayrı bir dalda gösterilmiştir (`gosterim/...` dalları; `main` dalına alınmazlar). Kurallar ve bu koşuların bağlantıları: [`docs/pipeline-kurallari.md`](docs/pipeline-kurallari.md)
 
 Pipeline tanımı: [`.github/workflows/ci-cd.yml`](.github/workflows/ci-cd.yml)
 
@@ -127,6 +152,17 @@ Testler tarayıcıya doğrudan değil sayfa nesneleri (Page Object, `e2e/pages`)
 
 Veritabanı PostgreSQL'dir. Şema ve örnek veriler Flyway ile kurulur (`src/main/resources/db/migration`).
 
+Yapay zekâ test ajanı uygulamanın parçası değildir; test kodunun içinde, `src/test/java/com/ilanguard/aiagent` altındadır ve uygulamanın jar dosyasına ya da Docker imajına girmez.
+
+## Dokümanlar
+
+| Doküman | İçerik |
+|---|---|
+| [`docs/gereksinimler.md`](docs/gereksinimler.md) | Fonksiyonel gereksinimler: kimliği olan kurallar, sınır değerleri, API sözleşmesi. Testler ve ajanın senaryoları bu dokümana dayanır. |
+| [`docs/pipeline-kurallari.md`](docs/pipeline-kurallari.md) | Pipeline'ın yazılı kuralları, kalite kapıları, hataların nerede raporlandığı ve dört test aşaması için kırmızı koşu kanıtları. |
+| [`docs/ai-ajan.md`](docs/ai-ajan.md) | Yapay zekâ test ajanı: akış, modelin çıktısının nasıl denetlendiği, aşamanın ne zaman başarısız olduğu, ajanın bugüne kadar ortaya çıkardıkları. |
+| [`docs/deploy.md`](docs/deploy.md) | Docker imajı, canlı ortam, deploy'un doğrulanması, geri alma. |
+
 ## Ekranlar ve API
 
 | Adres | İçerik |
@@ -181,7 +217,7 @@ bash scripts/imaj-testi.sh ilanguard:deneme deneme    # imajı PostgreSQL ile ç
 - [x] **7. Docker ve deploy** — imaj oluşturma, bulut ortamına dağıtım, deploy sonrası doğrulama
 - [x] **8. AI test ajanı I** — gereksinim analizi, test senaryosu üretimi, eksik test analizi
 - [x] **9. AI test ajanı II** — senaryoları çalıştırma, hata tespiti, log analizi, rapor
-- [ ] **10. Kapanış** — hata durumunda pipeline'ın durduğunun gösterimi, dokümantasyon
+- [x] **10. Kapanış** — hata durumunda pipeline'ın durduğunun gösterimi, dokümantasyon
 
 ## Teknolojiler
 
