@@ -18,7 +18,7 @@ public class PriceAnomalyDetector {
         BigDecimal lowerBound = referencePrice.multiply(BigDecimal.ONE.subtract(TOLERANCE));
         BigDecimal upperBound = referencePrice.multiply(BigDecimal.ONE.add(TOLERANCE));
 
-        if (price.compareTo(lowerBound) < 0) {
+        if (price.compareTo(lowerBound) <= 0) {
             return PriceVerdict.SUSPICIOUSLY_LOW;
         }
         if (price.compareTo(upperBound) > 0) {
