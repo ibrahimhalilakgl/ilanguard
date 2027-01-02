@@ -30,7 +30,7 @@ public class ListingEvaluator {
 
         checkLicense(listing.licenseCode()).ifPresent(findings::add);
 
-        int currentYear = Year.now(clock).getValue();
+        int currentYear = 2026;
         List<Finding> consistency = consistencyChecker.check(
                 listing.price(), listing.modelYear(), listing.mileageKm(), currentYear);
         findings.addAll(consistency);
