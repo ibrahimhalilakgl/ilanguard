@@ -188,6 +188,26 @@ class ListingEvaluatorTest {
         assertThat(twoYearsAhead.findings()).containsExactly(Finding.MODEL_YEAR_OUT_OF_RANGE);
     }
 
+    @Test
+    @DisplayName("Yıl koda sabit yazılamaz: saat başka bir yılı gösterince model yılı sınırı ve araç yaşı da değişir")
+    void yearDependentRulesMoveWithTheClock() {
+        Clock year2030 = Clock.fixed(Instant.parse("2030-03-01T10:00:00Z"), ZoneOffset.UTC);
+        ListingEvaluator inYear2030 = new ListingEvaluator(licenseRegistry, referencePrices, year2030);
+        when(referencePrices.findAveragePrice("Renault", "Clio", 2031)).thenReturn(Optional.of(REFERENCE));
+        when(referencePrices.findAveragePrice("Renault", "Clio", 2025)).thenReturn(Optional.of(REFERENCE));
+
+        // 2030'da gelecek yılın modeli (2031) geçerlidir; 2026'ya göre aralık dışı olurdu.
+        Evaluation nextYearModel = inYear2030.evaluate(listing(LICENSE, 2031, 0, "950000"));
+        // 2025 model araç 2030'da 5 yaşındadır: 300.000 km tam sınırdadır, 4.999 km olağandışı düşüktür.
+        // 2026'ya göre 1 yaşında sayılır, 300.000 km olağandışı yüksek, 4.999 km olağan olurdu.
+        Evaluation atUpperMileageLimit = inYear2030.evaluate(listing(LICENSE, 2025, 300_000, "950000"));
+        Evaluation belowLowerMileageLimit = inYear2030.evaluate(listing(LICENSE, 2025, 4_999, "950000"));
+
+        assertThat(nextYearModel.status()).isEqualTo(ListingStatus.APPROVED);
+        assertThat(atUpperMileageLimit.findings()).isEmpty();
+        assertThat(belowLowerMileageLimit.findings()).containsExactly(Finding.MILEAGE_TOO_LOW_FOR_AGE);
+    }
+
     private static ListingData listing(String licenseCode, int modelYear, int mileageKm, String price) {
         return new ListingData(licenseCode, "Renault", "Clio", modelYear, mileageKm, new BigDecimal(price));
     }
