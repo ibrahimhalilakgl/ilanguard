@@ -31,10 +31,10 @@
                 <ul th:replace="~{fragments/layout :: findings(${listing})}"></ul>
             </td>
             <td class="decision">
-                <form th:action="@{/admin/listings/{id}/approve(id=${listing.id})}" method="post">
+                <form th:action="@{/admin/listings/{id}/reject(id=${listing.id})}" method="post">
                     <button class="button approve-btn" type="submit">Onayla</button>
                 </form>
-                <form th:action="@{/admin/listings/{id}/reject(id=${listing.id})}" method="post">
+                <form th:action="@{/admin/listings/{id}/approve(id=${listing.id})}" method="post">
                     <button class="button button-danger reject-btn" type="submit">Reddet</button>
                 </form>
             </td>
