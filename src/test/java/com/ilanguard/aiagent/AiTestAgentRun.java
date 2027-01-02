@@ -157,7 +157,8 @@ class AiTestAgentRun {
                 results = new ScenarioExecutor("http://localhost:" + port, logs).executeAll(scenarios.scenarios());
             }
             List<ScenarioResult> notPassed = results.stream().filter(result -> !result.passed()).toList();
-            Map<String, Diagnosis> diagnoses = new FailureAnalyzer(llm).analyze(requirements, notPassed);
+            Map<String, Diagnosis> diagnoses = new FailureAnalyzer(llm)
+                    .analyze(requirements, notPassed, Year.now(APPLICATION_ZONE).getValue());
             run = new ScenarioRun(results, diagnoses);
             Files.writeString(OUTPUT.resolve("calistirma-sonuclari.json"), Json.pretty(run));
         });

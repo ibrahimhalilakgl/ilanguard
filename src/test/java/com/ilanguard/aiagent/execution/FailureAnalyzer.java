@@ -81,10 +81,13 @@ public final class FailureAnalyzer {
     }
 
     /**
-     * @param failures başarısız senaryoların sonuçları
+     * @param failures    başarısız senaryoların sonuçları
+     * @param currentYear uygulamanın saatine göre içinde bulunulan yıl; yıla bağlı kuralların (model yılı sınırı,
+     *                    araç yaşı) değerlendirilebilmesi için modele verilir
      * @return senaryo kimliği → değerlendirme; her başarısız senaryo için bir kayıt bulunur
      */
-    public Map<String, Diagnosis> analyze(RequirementsDocument requirements, List<ScenarioResult> failures) {
+    public Map<String, Diagnosis> analyze(RequirementsDocument requirements, List<ScenarioResult> failures,
+                                          int currentYear) {
         Map<String, Diagnosis> diagnoses = new LinkedHashMap<>();
         if (failures.isEmpty()) {
             return diagnoses;
@@ -95,7 +98,7 @@ public final class FailureAnalyzer {
         String unavailable = null;
         try {
             String reply = llm.generate(new LlmRequest("hata-analizi", SYSTEM_INSTRUCTION,
-                    taskPrompt(requirements, examined), RESPONSE_SCHEMA)).text();
+                    taskPrompt(requirements, examined, currentYear), RESPONSE_SCHEMA)).text();
             findings = parseOrEmpty(reply).path("findings");
         } catch (LlmException e) {
             findings = Json.MAPPER.createArrayNode();
@@ -187,7 +190,7 @@ public final class FailureAnalyzer {
         }
     }
 
-    static String taskPrompt(RequirementsDocument requirements, List<ScenarioResult> failures) {
+    static String taskPrompt(RequirementsDocument requirements, List<ScenarioResult> failures, int currentYear) {
         StringBuilder blocks = new StringBuilder();
         for (ScenarioResult failure : failures) {
             blocks.append("\n## ").append(failure.scenario().id()).append(" — ").append(failure.scenario().title())
@@ -241,12 +244,17 @@ public final class FailureAnalyzer {
                 İstek gövdesindeki `{repeat:X:N}`, gönderilirken `X` karakterinin `N` kez yinelenmesiyle \
                 değiştirilmiş demektir.
 
+                # Bağlam
+
+                İçinde bulunulan yıl: %d. Araç yaşı ve model yılı üst sınırı bu yıla göre hesaplanır; senaryolar \
+                da bu yıla göre üretildi.
+
                 # Başarısız senaryolar
                 %s
                 # Gereksinim dokümanı
 
                 %s
-                """.formatted(blocks, requirements.markdown().strip());
+                """.formatted(currentYear, blocks, requirements.markdown().strip());
     }
 
     private static String expectation(ScenarioStep step) {

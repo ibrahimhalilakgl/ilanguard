@@ -35,7 +35,7 @@ class FailureAnalyzerTest {
     void noFailuresNoModelCall() {
         ScriptedLlmClient llm = new ScriptedLlmClient();
 
-        assertThat(new FailureAnalyzer(llm).analyze(REQUIREMENTS, List.of())).isEmpty();
+        assertThat(new FailureAnalyzer(llm).analyze(REQUIREMENTS, List.of(), 2027)).isEmpty();
         assertThat(llm.requests()).isEmpty();
     }
 
@@ -48,7 +48,7 @@ class FailureAnalyzerTest {
                 log("ERROR", "Servlet.service() threw exception",
                         "java.lang.ArithmeticException: / by zero\n    at com.ilanguard.rules.PriceAnomalyDetector.evaluate(PriceAnomalyDetector.java:31)")));
 
-        new FailureAnalyzer(llm).analyze(REQUIREMENTS, List.of(failure));
+        new FailureAnalyzer(llm).analyze(REQUIREMENTS, List.of(failure), 2027);
 
         LlmRequest request = llm.requests().getFirst();
         assertThat(request.label()).isEqualTo("hata-analizi");
@@ -64,6 +64,7 @@ class FailureAnalyzerTest {
                 .contains("ERROR com.ilanguard.Ornek - Servlet.service() threw exception")
                 .contains("at com.ilanguard.rules.PriceAnomalyDetector.evaluate(PriceAnomalyDetector.java:31)")
                 .doesNotContain("İlan değerlendirildi")
+                .contains("İçinde bulunulan yıl: 2027.")
                 .contains("| K3.2 | Fiyat, referans fiyatın %65'inden düşükse");
     }
 
@@ -73,7 +74,7 @@ class FailureAnalyzerTest {
         ScriptedLlmClient llm = new ScriptedLlmClient(reply(finding("S-K3.2-01", "APPLICATION_DEFECT", null)));
 
         Diagnosis diagnosis = new FailureAnalyzer(llm)
-                .analyze(REQUIREMENTS, List.of(mismatch("S-K3.2-01", List.of()))).get("S-K3.2-01");
+                .analyze(REQUIREMENTS, List.of(mismatch("S-K3.2-01", List.of())), 2027).get("S-K3.2-01");
 
         assertThat(diagnosis.verdict()).isEqualTo(Verdict.APPLICATION_DEFECT);
         assertThat(diagnosis.cause()).isEqualTo("Sınır karşılaştırması hatalı.");
@@ -95,7 +96,7 @@ class FailureAnalyzerTest {
 
         Map<String, Diagnosis> diagnoses = new FailureAnalyzer(llm).analyze(REQUIREMENTS, List.of(
                 mismatch("S-K3.2-01", List.of()), mismatch("S-K3.2-02", List.of()),
-                mismatch("S-K3.2-03", List.of()), mismatch("S-K3.2-04", List.of())));
+                mismatch("S-K3.2-03", List.of()), mismatch("S-K3.2-04", List.of())), 2027);
 
         Diagnosis accepted = diagnoses.get("S-K3.2-01");
         assertThat(accepted.verdict()).isEqualTo(Verdict.SCENARIO_ERROR);
@@ -118,7 +119,7 @@ class FailureAnalyzerTest {
         ScenarioResult errorLog = result("S-LOG", 201, "{\"status\": \"APPROVED\", \"findings\": []}",
                 List.of(log("ERROR", "Bildirim gönderilemedi", null)));
 
-        Map<String, Diagnosis> diagnoses = new FailureAnalyzer(llm).analyze(REQUIREMENTS, List.of(serverError, errorLog));
+        Map<String, Diagnosis> diagnoses = new FailureAnalyzer(llm).analyze(REQUIREMENTS, List.of(serverError, errorLog), 2027);
 
         assertThat(diagnoses.get("S-5XX").verdict()).isEqualTo(Verdict.APPLICATION_DEFECT);
         assertThat(diagnoses.get("S-5XX").note()).contains("Model \"Senaryo hatası\" dedi")
@@ -134,7 +135,7 @@ class FailureAnalyzerTest {
         ScriptedLlmClient llm = new ScriptedLlmClient(reply(finding("S-BASKA", "APPLICATION_DEFECT", null)));
 
         Map<String, Diagnosis> diagnoses = new FailureAnalyzer(llm).analyze(REQUIREMENTS, List.of(
-                mismatch("S-K3.2-01", List.of()), result("S-5XX", 500, "{}", List.of())));
+                mismatch("S-K3.2-01", List.of()), result("S-5XX", 500, "{}", List.of())), 2027);
 
         assertThat(diagnoses).containsOnlyKeys("S-K3.2-01", "S-5XX");
         assertThat(diagnoses.get("S-K3.2-01").verdict()).isEqualTo(Verdict.INCONCLUSIVE);
@@ -149,7 +150,7 @@ class FailureAnalyzerTest {
         ScriptedLlmClient llm = new ScriptedLlmClient();
 
         Diagnosis diagnosis = new FailureAnalyzer(llm)
-                .analyze(REQUIREMENTS, List.of(mismatch("S-K3.2-01", List.of()))).get("S-K3.2-01");
+                .analyze(REQUIREMENTS, List.of(mismatch("S-K3.2-01", List.of())), 2027).get("S-K3.2-01");
 
         assertThat(diagnosis.verdict()).isEqualTo(Verdict.INCONCLUSIVE);
         assertThat(diagnosis.note()).isEqualTo("Dil modeline ulaşılamadığı için neden analizi yapılamadı.");
@@ -165,7 +166,7 @@ class FailureAnalyzerTest {
         }
         ScriptedLlmClient llm = new ScriptedLlmClient(reply(finding("S-1", "APPLICATION_DEFECT", null)));
 
-        Map<String, Diagnosis> diagnoses = new FailureAnalyzer(llm).analyze(REQUIREMENTS, failures);
+        Map<String, Diagnosis> diagnoses = new FailureAnalyzer(llm).analyze(REQUIREMENTS, failures, 2027);
 
         String beyondLimit = "S-" + (FailureAnalyzer.MAX_FAILURES_PER_REQUEST + 1);
         assertThat(diagnoses).hasSize(failures.size());
