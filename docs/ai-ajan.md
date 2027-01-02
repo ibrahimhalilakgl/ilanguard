@@ -43,6 +43,7 @@ flowchart TD
 1. `RequirementsDocument` gereksinim dokümanını okur ve kimliği olan kuralları (K1.1 … W2), geçerli bulgu kodlarını, ilan durumlarını ve hata kodlarını çıkarır. Bu adımda model kullanılmaz.
 2. `ScenarioGenerator` dokümanın tamamını, uygulamanın örnek verilerini ve içinde bulunulan yılı modele verir. Model her gereksinim için önce **test koşullarını** (eşdeğerlik sınıfları, sınır değerleri, kurallar arası bağımlılıklar) yazar, sonra bunları **çalıştırılabilir senaryolara** dönüştürür.
 3. Bir senaryo, sırayla gönderilecek HTTP isteklerinden ve her yanıttan beklenenlerden oluşur: durum kodu, ilanın durumu, bulunması ya da bulunmaması gereken bulgu kodları, hata kodu, yanıt gövdesinde geçmesi ya da geçmemesi gereken metin.
+4. Dil modelleri karakter saymada güvenilir değildir. Uzunluk sınırı sınayan senaryoda model metni kendisi yazmaz; gövdeye `{repeat:A:120}` yazar, 120 karakterlik metni çalıştırıcı üretir.
 
 ### 2.2. Senaryoların çalıştırılması
 
@@ -155,6 +156,7 @@ Ajanın kodu da test edilir; bu testler gerçek modeli çağırmaz ve Unit Test 
 | `TestInventoryTest` | Testlerin kaynak koddan çıkarılması, katmanların belirlenmesi |
 | `ScenarioValidatorTest` | Geçersiz senaryoların her türünün yakalanması |
 | `ScenarioGeneratorTest` | Sahte modelle: düzeltme turları, senaryosuz gereksinim, bozuk yanıt, yinelenen senaryo |
+| `BodyTemplateTest` | Yineleme kalıbının açılması, hatalı kalıbın reddi |
 | `StepCheckerTest` | Her beklenti türünün yanıtla karşılaştırılması; `5xx` yanıtının her zaman başarısızlık sayılması |
 | `ScenarioExecutorTest` | Uygulamayı taklit eden yerel bir sunucuya karşı: çok adımlı akış, kimliğin saklanması, ilk başarısız adımda durma, logların senaryoya ayrılması |
 | `LogCaptureTest` | Log kayıtlarının ve yığın izlerinin toplanması, kısaltılması |
@@ -162,7 +164,27 @@ Ajanın kodu da test edilir; bu testler gerçek modeli çağırmaz ve Unit Test 
 | `GapAnalyzerTest` | Sahte modelle: kapsamın kodla hesaplanması, depoda olmayan teste atfın ayıklanması, kanıtsız "kapsanıyor" iddiasının reddi, atlanan koşulun yeniden sorulması |
 | `AgentReportTest` | Raporun içeriği; modelden gelen metnin raporu bozamaması |
 
-## 8. Yerelde çalıştırma
+## 8. Ajanın bugüne kadar ortaya çıkardıkları
+
+Ajanın uygulamada ve testlerde bulduğu gerçek sorunlar:
+
+| Tarih | Bulgu | Nasıl ortaya çıktı | Sonuç |
+|---|---|---|---|
+| 31 Aralık 2026 | Kilometre = 0 sınır değeri hiçbir testte doğrudan sınanmıyordu. | Eksik test analizi | `ConsistencyCheckerTest#zeroMileageIsNotNegative` eklendi. |
+| 1 Ocak 2027 | Gereksinim dokümanı, metin olarak gönderilen sayının (`"2022"`) kabul edildiğini ve tür hatalarının hangi hata koduyla yanıtlandığını açıkça söylemiyordu. | Eksik test analizi: "kesirli değer `VALIDATION_FAILED` döner" koşulu için test gösterilemedi, çünkü uygulama `MALFORMED_REQUEST` dönüyordu. | Doküman netleştirildi; davranışı sabitleyen beş entegrasyon testi eklendi. |
+| 2 Ocak 2027 | "İçinde bulunulan yıl" koda sabit yazılırsa birim, entegrasyon ve E2E testlerinin hiçbiri bunu yakalamıyordu. | Gösterim dalında senaryo çalıştırma ([koşu](https://github.com/ibrahimhalilakgl/ilanguard/actions/runs/53323029359)): üç senaryo uygulama hatası buldu. | `ListingEvaluatorTest#yearDependentRulesMoveWithTheClock` eklendi. |
+
+Kodun, modelin kendi çıktısında yakaladığı hatalardan örnekler:
+
+| Modelin hatası | Nasıl yakalandı |
+|---|---|
+| Depoda bulunmayan iki teste atıf yaptı (`ReferenceDataIT#referencePriceLookupIgnoresWhitespace`, `ListingApiControllerTest#titleIsEscaped`). | Atıflar test envanterine karşı denetlendi ve ayıklandı. |
+| 25 gereksinimin hepsine "tam kapsanıyor" dedi, hiç eksik göstermedi. | Analiz koşul bazına indirildi: model her koşul için gerçek bir test göstermek zorunda, kapsamı kod hesaplıyor. |
+| "Tam 120 karakterlik başlık" senaryosunda 121 karakter yazdı; uygulama doğru olarak reddetti. | Hata analizi, dokümandan alıntıyla senaryo hatası saydı; sonrasında yineleme kalıbı eklendi. |
+| Web sayfasında kesme işaretinin kaçışlı yazımını yanlış varsaydı. | Hata analizi, dokümandan alıntıyla senaryo hatası saydı; üretim yönergesi düzeltildi. |
+| Bulgu listesine boş bir kod yazdı. | Doğrulayıcı senaryoyu reddetti, model düzeltti; sonrasında boş öğeler yok sayılır oldu. |
+
+## 9. Yerelde çalıştırma
 
 Uygulama gerçek bir PostgreSQL ile başlatıldığı için Docker gerekir.
 
