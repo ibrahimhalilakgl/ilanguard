@@ -49,3 +49,25 @@ Her aşama kendi işinde, temiz bir çalışma alanında çalışır; bir aşama
 | Ajanın ürettiği senaryolar, çalıştırma sonuçları, geçemeyen senaryonun isteği, yanıtı, logları ve olası nedeni | Koşunun özet sayfası: **Yapay zekâ test ajanı**; tamamı `ai-agent-raporu` artifact'inde |
 | Deploy'un sonucu: hangi commit, hangi imaj, hangi doğrulamalar | Koşunun özet sayfası: **Deploy başarılı** tablosu ya da hatanın açıklaması |
 | Ham test raporları | `unit-test-raporlari`, `integration-test-raporlari`, `e2e-test-raporlari` artifact'leri |
+
+## 5. Kuralların işlediğinin kanıtı
+
+Pipeline'ın gerçekten durduğunu göstermek için dört ayrı dalda uygulamaya bilerek birer hata kondu. Her hata, yalnızca hedeflenen aşamanın yakalayabileceği türden seçildi; böylece her aşamanın kendinden öncekilerin göremediği bir şeyi gördüğü de görülür. Bu dallar `main` dalına alınmaz.
+
+| Durduğu aşama | Dal ve konan hata | Koşu | Ne oldu |
+|---|---|---|---|
+| 2 · Unit Test | [`gosterim/1-birim-testi-hatasi`](https://github.com/ibrahimhalilakgl/ilanguard/commit/8ac7257): fiyatın alt sınırında `<` yerine `<=` yazıldı | [53323029974](https://github.com/ibrahimhalilakgl/ilanguard/actions/runs/53323029974) | 272 birim testinden 1'i başarısız: sınırdaki fiyat (`650000`) "normal" yerine "şüpheli" sınıflandı. Sonraki dört aşama çalıştırılmadı. |
+| 3 · Integration Test | [`gosterim/2-entegrasyon-hatasi`](https://github.com/ibrahimhalilakgl/ilanguard/commit/a2d6d22): referans fiyat sorgusundan büyük/küçük harf duyarsızlığı kaldırıldı | [53323029927](https://github.com/ibrahimhalilakgl/ilanguard/actions/runs/53323029927) | Birim testleri geçti (272/272), çünkü orada veritabanı sorgusu sahte nesnedir. 128 entegrasyon testinden 4'ü başarısız: `RENAULT` / `clio` için referans fiyat bulunamadı. Sonraki üç aşama çalıştırılmadı. |
+| 4 · E2E Test | [`gosterim/3-e2e-hatasi`](https://github.com/ibrahimhalilakgl/ilanguard/commit/411f340): admin ekranında "Onayla" ve "Reddet" düğmelerinin adresleri yer değiştirdi | [53323030443](https://github.com/ibrahimhalilakgl/ilanguard/actions/runs/53323030443) | Birim (272/272) ve entegrasyon (128/128) testleri geçti, çünkü onlar düğmeye basmaz, adrese doğrudan istek gönderir. 14 tarayıcı senaryosundan 2'si başarısız: "Onayla"ya basılınca ekranda "İlan reddedildi." çıktı. Ekran görüntüsü ve sayfanın HTML'i `e2e-ekran-goruntuleri` artifact'ine yüklendi. Sonraki iki aşama çalıştırılmadı. |
+| 5 · AI Agent Test | [`gosterim/4-ai-ajan-hatasi`](https://github.com/ibrahimhalilakgl/ilanguard/commit/f317a5c): "içinde bulunulan yıl" koda sabit `2026` yazıldı | [53323029359](https://github.com/ibrahimhalilakgl/ilanguard/actions/runs/53323029359) | Birim (272/272), entegrasyon (128/128) ve E2E (14/14) testleri geçti: birim testleri sabit bir saatle çalışır, diğerleri yıldan etkilenmeyen değerler kullanır. Ajan senaryolarını gerçek yıla (2027) göre ürettiği için 44 senaryodan 3'ü uygulama hatası buldu: 2028 model yılı reddedildi, 5 yaşındaki aracın kilometre sınırları yanlış hesaplandı. Deploy çalıştırılmadı. |
+| – (karşılaştırma) | `main`, aynı anda gönderilen hatasız sürüm | [53323029748](https://github.com/ibrahimhalilakgl/ilanguard/actions/runs/53323029748) | Altı aşama da başarılı; sürüm canlıya deploy edildi ve doğrulandı. |
+
+Her başarısız koşunun özet sayfasında "Pipeline raporu" durulan aşamayı yazar; örneğin: *Pipeline "3 · Integration Test" aşamasında durdu. Sonraki aşamalar çalıştırılmadı ve uygulama deploy edilmedi.*
+
+Son gösterimdeki hata, testlerde gerçek bir eksiği de ortaya çıkardı: yılın koda sabit yazılmasını hiçbir birim testi yakalamıyordu. Bu eksik `ListingEvaluatorTest#yearDependentRulesMoveWithTheClock` testiyle kapatıldı; aynı hata artık Unit Test aşamasında yakalanır.
+
+### Bu kanıtın sınırı
+
+- Deploy aşaması yalnızca `main` dalında çalışır; gösterim dallarında hata olmasa da çalışmazdı. Bu koşuların gösterdiği, başarısız aşamadan sonraki **test** aşamalarının da çalıştırılmadığıdır. Deploy'un atlanması aynı `needs` zincirinden gelir, ancak `main` dalında bugüne kadar başarısız bir koşu olmadığı için bu durum canlı ortamda ayrıca gözlenmemiştir.
+- Deploy aşamasının kendi başarısızlık durumları (yanlış sürüm yayında, veritabanına ulaşılamıyor) doğrulama betiğiyle yerelde denenmiştir; GitHub üzerinde başarısız bir deploy koşusu yoktur.
+- GitHub koşu kayıtlarını ve artifact'leri sınırlı bir süre saklar; bağlantılar bu süre dolunca özet sayfasını göstermeye devam eder ama artifact'ler indirilemeyebilir.
