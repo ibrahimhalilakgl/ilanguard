@@ -272,3 +272,54 @@ jobs:
             echo "| İmaj | \`$IMAGE:$GITHUB_SHA\` |"
             echo "| Doğrulama | sürüm (commit eşleşmesi), sağlık, ana sayfa, veritabanı |"
           } >> "$GITHUB_STEP_SUMMARY"
+
+  # Her koşunun sonunda çalışır (aşamalar başarılı da olsa başarısız da olsa) ve sonuçları tek tabloda raporlar.
+  # Bir aşama başarısız olduysa pipeline'ın hangi aşamada durduğunu ve deploy yapılmadığını açıkça yazar.
+  pipeline-report:
+    name: Pipeline Raporu
+    needs: [build, unit-test, integration-test, e2e-test, ai-agent-test, deploy]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Aşama sonuçları
+        env:
+          BUILD: ${{ needs.build.result }}
+          UNIT: ${{ needs.unit-test.result }}
+          INTEGRATION: ${{ needs.integration-test.result }}
+          E2E: ${{ needs.e2e-test.result }}
+          AI: ${{ needs.ai-agent-test.result }}
+          DEPLOY: ${{ needs.deploy.result }}
+          ON_MAIN: ${{ github.ref == 'refs/heads/main' }}
+        run: |
+          names=("1 · Build" "2 · Unit Test" "3 · Integration Test" "4 · E2E Test" "5 · AI Agent Test" "6 · Deploy")
+          results=("$BUILD" "$UNIT" "$INTEGRATION" "$E2E" "$AI" "$DEPLOY")
+          stopped_at=""
+          {
+            echo "## Pipeline raporu"
+            echo ""
+            echo "| Aşama | Sonuç |"
+            echo "|---|---|"
+            for i in "${!names[@]}"; do
+              case "${results[$i]}" in
+                success)   text="✅ Başarılı" ;;
+                failure)   text="❌ Başarısız"; [ -z "$stopped_at" ] && stopped_at="${names[$i]}" ;;
+                cancelled) text="⛔ İptal edildi"; [ -z "$stopped_at" ] && stopped_at="${names[$i]}" ;;
+                skipped)   text="⏭️ Çalıştırılmadı" ;;
+                *)         text="${results[$i]}" ;;
+              esac
+              echo "| ${names[$i]} | $text |"
+            done
+            echo ""
+            if [ -n "$stopped_at" ]; then
+              echo "**Pipeline \"$stopped_at\" aşamasında durdu.** Sonraki aşamalar çalıştırılmadı ve uygulama deploy edilmedi; canlı ortamda önceki sürüm yayında kalıyor. Ayrıntı, başarısız aşamanın raporunda ve artifact'lerindedir."
+            elif [ "$DEPLOY" = "success" ]; then
+              echo "**Tüm aşamalar başarılı.** Bu commit canlı ortama deploy edildi ve deploy doğrulandı."
+            elif [ "$ON_MAIN" != "true" ]; then
+              echo "**Tüm test aşamaları başarılı.** Deploy yalnızca \`main\` dalında yapılır; bu dal deploy edilmedi."
+            else
+              echo "Deploy aşaması çalışmadı."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ -n "$stopped_at" ]; then
+            echo "::error title=Pipeline durdu::$stopped_at aşaması başarısız oldu; sonraki aşamalar çalıştırılmadı ve deploy yapılmadı."
+          fi
