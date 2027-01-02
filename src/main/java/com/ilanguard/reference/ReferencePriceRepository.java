@@ -8,7 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 
 public interface ReferencePriceRepository extends JpaRepository<ReferencePrice, Long> {
 
-    Optional<ReferencePrice> findByBrandIgnoreCaseAndModelIgnoreCaseAndModelYear(
+    Optional<ReferencePrice> findByBrandAndModelAndModelYear(
             String brand, String model, int modelYear);
 
     @Query("select distinct r.brand from ReferencePrice r order by r.brand")

@@ -25,7 +25,7 @@ public class JpaReferencePriceSource implements ReferencePriceSource {
             return Optional.empty();
         }
         return repository
-                .findByBrandIgnoreCaseAndModelIgnoreCaseAndModelYear(brand.strip(), model.strip(), modelYear)
+                .findByBrandAndModelAndModelYear(brand.strip(), model.strip(), modelYear)
                 .map(ReferencePrice::getAveragePrice);
     }
 }
